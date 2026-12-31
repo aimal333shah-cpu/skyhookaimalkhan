@@ -1,0 +1,25 @@
+{
+  "name": "skyhook",
+  "productName": "Skyhook",
+  "version": "1.0.0",
+  "description": "Skyhook offline game",
+  "author": "Aimal Khan",
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "^38.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.aimalkhan.skyhook",
+    "productName": "Skyhook",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "dist/**/*", "package.json"],
+    "win": { "target": ["nsis"], "artifactName": "Skyhook-Setup-${version}.${ext}" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

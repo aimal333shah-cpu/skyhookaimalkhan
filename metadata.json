@@ -1,0 +1,6 @@
+{
+  "name": "Skyhook",
+  "description": "A physics-based rope and ragdoll grapple swing game across sunlit alpine courses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

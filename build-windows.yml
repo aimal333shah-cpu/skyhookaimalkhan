@@ -1,0 +1,36 @@
+name: Build Skyhook Windows Setup
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx vite build --base=./
+      - name: Save fonts for offline use
+        run: node installer/offline-fonts.mjs
+      - name: Build Windows installer
+        shell: bash
+        run: |
+          cp -r dist installer/dist
+          cd installer
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Publish installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Skyhook Windows Setup v${{ github.run_number }}
+          files: installer/release/*.exe
+          fail_on_unmatched_files: true
+          make_latest: true
