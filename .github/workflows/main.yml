@@ -1,0 +1,4607 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Skyhook — Rope & Ragdoll Swing</title>
+    <meta name="description" content="Swing across floating alpine anchor points using a physics-based grappling line to reach the finish flag." />
+    <meta property="og:title" content="Skyhook — Rope & Ragdoll Swing" />
+    <meta property="og:description" content="Swing across floating alpine anchor points using a physics-based grappling line to reach the finish flag." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
+{
+  "name": "Skyhook",
+  "description": "A physics-based rope and ragdoll grapple swing game across sunlit alpine courses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "express": "^4.21.2",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "@types/express": "^4.17.21"
+  }
+}
+
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
+
+# Run and deploy your AI Studio app
+
+This contains everything you need to run your app locally.
+
+View your app in AI Studio: https://ai.studio/apps/a1174740-1088-400d-abea-880edd73759a
+
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
+
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": ["vite/client"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "exclude": ["dist"]
+}
+
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import path from 'path';
+import {defineConfig} from 'vite';
+
+export default defineConfig(() => {
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      // Copies src/assets into dist/ so root-relative URLs like
+      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // in production builds. Do not remove.
+      {
+        name: 'copy-unbundled-src-assets',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+    ],
+    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
+    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    },
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+      alias: {
+        '@': path.resolve(__dirname, '.'),
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+  };
+});
+
+name: Build Skyhook Windows Setup
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx vite build --base=./
+      - name: Save fonts for offline use
+        run: node installer/offline-fonts.mjs
+      - name: Build Windows installer
+        shell: bash
+        run: |
+          cp -r dist installer/dist
+          cd installer
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Publish installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Skyhook Windows Setup v${{ github.run_number }}
+          files: installer/release/*.exe
+          fail_on_unmatched_files: true
+          make_latest: true
+
+// Saves the game's Google Fonts into the built copy so it looks the same offline.
+// Only edits dist/, never the source files.
+import fs from 'node:fs';
+
+const htmlPath = 'dist/index.html';
+let html = fs.readFileSync(htmlPath, 'utf8');
+const link = html.match(/<link[^>]+href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"[^>]*>/);
+if (!link) throw new Error('Google Fonts link not found in ' + htmlPath);
+
+async function get(url) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36' },
+  });
+  if (!res.ok) throw new Error(res.status + ' ' + url);
+  return res;
+}
+
+let css = await (await get(link[1].replaceAll('&amp;', '&'))).text();
+fs.mkdirSync('dist/fonts', { recursive: true });
+const urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map((m) => m[1]))];
+if (!urls.length) throw new Error('No font files found');
+for (const [i, url] of urls.entries()) {
+  const name = `font-${i}.woff2`;
+  fs.writeFileSync(`dist/fonts/${name}`, Buffer.from(await (await get(url)).arrayBuffer()));
+  css = css.replaceAll(url, `./${name}`);
+}
+fs.writeFileSync('dist/fonts/fonts.css', css);
+html = html
+  .replace(link[0], '<link rel="stylesheet" href="./fonts/fonts.css" />')
+  .replace(/\s*<link rel="preconnect"[^>]*>/g, '');
+fs.writeFileSync(htmlPath, html);
+console.log(`Saved ${urls.length} font files`);
+
+const { app, BrowserWindow, shell } = require('electron');
+const path = require('node:path');
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280, height: 800, minWidth: 360, minHeight: 600,
+    title: 'Skyhook', autoHideMenuBar: true, backgroundColor: '#2f5e88',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+}
+
+app.whenReady().then(createWindow);
+app.on('window-all-closed', () => app.quit());
+
+{
+  "name": "skyhook",
+  "productName": "Skyhook",
+  "version": "1.0.0",
+  "description": "Skyhook offline game",
+  "author": "Aimal Khan",
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "^38.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.aimalkhan.skyhook",
+    "productName": "Skyhook",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "dist/**/*", "package.json"],
+    "win": { "target": ["nsis"], "artifactName": "Skyhook-Setup-${version}.${ext}" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Pause,
+  Play,
+  RotateCcw,
+  Star,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { SkyhookEngine } from './game/engine';
+import { LEVELS } from './game/levels';
+import type { HudSnapshot } from './game/types';
+
+function formatTime(sec: number): string {
+  return `${sec.toFixed(2)}s`;
+}
+
+const INITIAL_HUD: HudSnapshot = {
+  phase: 'TITLE',
+  levelIndex: 0,
+  levelCount: LEVELS.length,
+  levelName: LEVELS[0].name,
+  levelSubtitle: LEVELS[0].subtitle,
+  elapsedTime: 0,
+  progress: 0,
+  starsCollected: 0,
+  totalStars: LEVELS[0].stars.length,
+  speedKmh: 0,
+  bestTime: null,
+  isNewBest: false,
+  medal: 'none',
+  goldTime: LEVELS[0].goldTime,
+  silverTime: LEVELS[0].silverTime,
+  muted: false,
+  saveData: {},
+  checkpointReached: false,
+  failReason: null,
+  grappleActive: false,
+  hasTarget: false,
+};
+
+export default function App() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const engineRef = useRef<SkyhookEngine | null>(null);
+  const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+  useEffect(() => {
+    setIsTouchDevice(
+      typeof window !== 'undefined' &&
+        ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+    );
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const engine = new SkyhookEngine(canvas, (snapshot) => {
+      setHud(snapshot);
+    });
+    engineRef.current = engine;
+    engine.start();
+    return () => {
+      engine.destroy();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const medalLabel =
+    hud.medal === 'gold'
+      ? 'Gold Medal'
+      : hud.medal === 'silver'
+        ? 'Silver Medal'
+        : hud.medal === 'bronze'
+          ? 'Bronze Medal'
+          : '';
+
+  const medalColor =
+    hud.medal === 'gold'
+      ? 'text-amber-300'
+      : hud.medal === 'silver'
+        ? 'text-slate-200'
+        : 'text-orange-300';
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#2f5e88]">
+      {/* Full-viewport interactive physics canvas */}
+      <canvas
+        ref={canvasRef}
+        className={`block h-full w-full ${hud.phase === 'PLAYING' ? 'canvas-cursor-aim' : ''}`}
+      />
+
+      {/* Minimal active-play HUD */}
+      {hud.phase === 'PLAYING' && (
+        <>
+          <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between gap-4 px-5 pt-4 sm:px-7 sm:pt-5">
+            {/* Left: Course name & clean progress line to flag */}
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="flex items-baseline gap-2.5 text-white drop-shadow-[0_1px_3px_rgba(15,23,42,0.55)]">
+                <span className="font-mono text-xs font-semibold tabular-nums text-white/80">
+                  0{hud.levelIndex + 1}
+                </span>
+                <span className="truncate font-display text-lg font-semibold tracking-tight whitespace-nowrap">
+                  {hud.levelName}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative h-1.5 w-28 overflow-hidden rounded-full bg-slate-950/35 sm:w-44">
+                  <div
+                    className="h-full rounded-full bg-[#E04A32] transition-transform duration-100"
+                    style={{
+                      width: '100%',
+                      transform: `scaleX(${Math.max(0.02, hud.progress)})`,
+                      transformOrigin: 'left',
+                    }}
+                  />
+                </div>
+                <Flag className="h-3.5 w-3.5 shrink-0 text-white/90 drop-shadow" />
+              </div>
+            </div>
+
+            {/* Center: Tabular timer & stars */}
+            <div className="flex flex-col items-center gap-1 drop-shadow-[0_1px_3px_rgba(15,23,42,0.6)]">
+              <div className="font-mono text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+                {formatTime(hud.elapsedTime)}
+              </div>
+              <div className="flex items-center gap-1.5" aria-label={`Stars collected: ${hud.starsCollected} of ${hud.totalStars}`}>
+                {Array.from({ length: hud.totalStars }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`h-4 w-4 transition-transform duration-200 ${
+                      i < hud.starsCollected
+                        ? 'scale-110 fill-[#F2B84B] text-[#6B430C]'
+                        : 'fill-slate-950/30 text-white/70'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Crisp single-line affordance controls */}
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => engineRef.current?.toggleMute()}
+                aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
+                title={hud.muted ? 'Unmute (M)' : 'Mute (M)'}
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950/35 text-white backdrop-blur-sm transition-colors hover:bg-slate-950/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                {hud.muted ? <VolumeX className="h-4.5 w-4.5" /> : <Volume2 className="h-4.5 w-4.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.restartLevel(false)}
+                aria-label="Restart course"
+                title="Restart (R)"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950/35 text-white backdrop-blur-sm transition-colors hover:bg-slate-950/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <RotateCcw className="h-4.5 w-4.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.togglePause()}
+                aria-label="Pause game"
+                title="Pause (P / Esc)"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950/35 text-white backdrop-blur-sm transition-colors hover:bg-slate-950/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <Pause className="h-4.5 w-4.5" />
+              </button>
+            </div>
+          </header>
+
+          {/* Subtle bottom play cue for first moment before launch */}
+          {hud.elapsedTime < 0.05 && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4">
+              <p className="text-center text-sm font-medium text-white drop-shadow-[0_1px_4px_rgba(15,23,42,0.75)]">
+                Hold click or Space to grapple
+                <span className="mx-2 text-white/60" aria-hidden="true">·</span>
+                A / D to pump swing
+                <span className="mx-2 text-white/60" aria-hidden="true">·</span>
+                W / S to reel
+              </p>
+            </div>
+          )}
+
+          {/* Touch-only side pump buttons for mobile players */}
+          {isTouchDevice && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex items-center justify-between px-5">
+              <button
+                type="button"
+                aria-label="Swing back"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  engineRef.current?.setTouchMove('left', true);
+                }}
+                onPointerUp={(e) => {
+                  e.stopPropagation();
+                  engineRef.current?.setTouchMove('left', false);
+                }}
+                onPointerCancel={() => engineRef.current?.setTouchMove('left', false)}
+                onPointerLeave={() => engineRef.current?.setTouchMove('left', false)}
+                className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-950/40 text-white backdrop-blur-sm active:bg-slate-950/65"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                aria-label="Swing forward"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  engineRef.current?.setTouchMove('right', true);
+                }}
+                onPointerUp={(e) => {
+                  e.stopPropagation();
+                  engineRef.current?.setTouchMove('right', false);
+                }}
+                onPointerCancel={() => engineRef.current?.setTouchMove('right', false)}
+                onPointerLeave={() => engineRef.current?.setTouchMove('right', false)}
+                className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-950/40 text-white backdrop-blur-sm active:bg-slate-950/65"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Brief subtle respawn flash message on hazard or fall */}
+      {hud.phase === 'FAILED' && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-20 flex justify-center">
+          <div className="font-display text-lg font-semibold text-white drop-shadow-[0_2px_6px_rgba(15,23,42,0.7)]">
+            {hud.checkpointReached ? 'Back to checkpoint...' : 'Try again...'}
+          </div>
+        </div>
+      )}
+
+      {/* Full-bleed live animated title overlay */}
+      {hud.phase === 'TITLE' && (
+        <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between bg-gradient-to-t from-slate-950/65 via-slate-950/12 to-slate-950/20 p-6 sm:p-10">
+          {/* Top quiet utility row */}
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => engineRef.current?.toggleMute()}
+              aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
+              className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950/35 text-white backdrop-blur-sm transition-colors hover:bg-slate-950/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {hud.muted ? <VolumeX className="h-4.5 w-4.5" /> : <Volume2 className="h-4.5 w-4.5" />}
+            </button>
+          </div>
+
+          {/* Bottom-aligned editorial title + course strip + single primary CTA */}
+          <div className="pointer-events-auto mx-auto flex w-full max-w-5xl flex-col gap-6 pb-2 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-lg">
+              <h1 className="font-display text-[clamp(3rem,6.5vw,5rem)] font-extrabold leading-[0.95] tracking-tight text-white drop-shadow-[0_3px_14px_rgba(15,23,42,0.45)]">
+                Skyhook
+              </h1>
+              <p className="mt-2.5 text-base font-medium text-white/90 drop-shadow-[0_1px_4px_rgba(15,23,42,0.6)] sm:text-lg">
+                Swing across alpine anchor points to reach the finish flag.
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.startGame(hud.levelIndex)}
+                  className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-[#E04A32] px-7 font-display text-base font-semibold text-white shadow-lg shadow-slate-950/30 transition-all duration-150 hover:bg-[#c93e28] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white whitespace-nowrap shrink-0"
+                >
+                  <Play className="h-4.5 w-4.5 fill-current" />
+                  Play Course 0{hud.levelIndex + 1}
+                </button>
+                <div className="text-sm text-white/85 drop-shadow-[0_1px_3px_rgba(15,23,42,0.6)]">
+                  <span>{hud.levelName}</span>
+                  {hud.bestTime !== null && (
+                    <>
+                      <span className="mx-2 text-white/50" aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">Best {formatTime(hud.bestTime)}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Compact interactive course selector */}
+            <div className="flex flex-col gap-2 md:items-end">
+              <div className="grid grid-cols-6 gap-1.5 sm:flex sm:items-center sm:gap-2">
+                {LEVELS.map((lvl, idx) => {
+                  const rec = hud.saveData[lvl.id];
+                  const selected = idx === hud.levelIndex;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => engineRef.current?.selectLevel(idx, false)}
+                      title={`${lvl.name}${rec?.bestTime ? ` — Best ${formatTime(rec.bestTime)}` : ''}`}
+                      className={`flex h-12 w-full min-w-[46px] flex-col items-center justify-center rounded-lg px-2 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-14 ${
+                        selected
+                          ? 'bg-white text-slate-900 shadow-md'
+                          : rec?.completed
+                            ? 'bg-slate-900/55 text-white backdrop-blur-sm hover:bg-slate-900/75'
+                            : 'bg-slate-950/35 text-white/80 backdrop-blur-sm hover:bg-slate-950/55'
+                      }`}
+                    >
+                      <span className="font-mono text-sm font-bold leading-none tabular-nums">
+                        0{lvl.id}
+                      </span>
+                      <div className="mt-1 flex items-center gap-0.5">
+                        {[0, 1, 2].map((sIdx) => (
+                          <span
+                            key={sIdx}
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              rec && sIdx < rec.bestStars
+                                ? 'bg-[#F2B84B]'
+                                : selected
+                                  ? 'bg-slate-300'
+                                  : 'bg-white/30'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-white/75 drop-shadow-[0_1px_2px_rgba(15,23,42,0.7)]">
+                Hold Click or Space to grapple
+                <span className="mx-1.5 text-white/45" aria-hidden="true">·</span>
+                A / D to swing
+                <span className="mx-1.5 text-white/45" aria-hidden="true">·</span>
+                W / S to reel
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pause modal */}
+      {hud.phase === 'PAUSED' && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-xl bg-slate-900/95 p-7 text-white shadow-2xl">
+            <h2 className="font-display text-2xl font-bold tracking-tight">Paused</h2>
+            <p className="mt-1 text-sm text-slate-300">
+              <span>0{hud.levelIndex + 1}</span>
+              <span className="mx-2 text-slate-500" aria-hidden="true">·</span>
+              <span>{hud.levelName}</span>
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => engineRef.current?.togglePause()}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E04A32] px-5 font-display text-sm font-semibold text-white transition-colors hover:bg-[#c93e28] whitespace-nowrap"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Resume
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.restartLevel(false)}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-800 px-5 text-sm font-medium text-white transition-colors hover:bg-slate-700 whitespace-nowrap"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Restart Course
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.returnToTitle()}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-transparent px-5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-white whitespace-nowrap"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Course Menu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Course complete summary modal */}
+      {hud.phase === 'LEVEL_COMPLETE' && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-xl bg-slate-900/95 p-7 text-white shadow-2xl">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-medium text-slate-400">
+                  <span>Course 0{hud.levelIndex + 1} Complete</span>
+                  {hud.isNewBest && (
+                    <>
+                      <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
+                      <span className="font-semibold text-amber-300">New Best</span>
+                    </>
+                  )}
+                </div>
+                <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">
+                  {hud.levelName}
+                </h2>
+              </div>
+              <div className={`text-sm font-semibold ${medalColor}`}>{medalLabel}</div>
+            </div>
+
+            <div className="mt-6 flex items-end justify-between border-y border-slate-800 py-5">
+              <div>
+                <div className="text-xs text-slate-400">Finish Time</div>
+                <div className="mt-1 font-mono text-4xl font-bold tracking-tight tabular-nums text-white">
+                  {formatTime(hud.elapsedTime)}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 pb-1">
+                {Array.from({ length: hud.totalStars }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`h-7 w-7 ${
+                      i < hud.starsCollected
+                        ? 'fill-[#F2B84B] text-[#F2B84B]'
+                        : 'fill-slate-800 text-slate-700'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+              <span>
+                Gold {formatTime(hud.goldTime)}
+                <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
+                Silver {formatTime(hud.silverTime)}
+              </span>
+              {hud.bestTime !== null && <span>Best {formatTime(hud.bestTime)}</span>}
+            </div>
+
+            <div className="mt-6 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => engineRef.current?.restartLevel(false)}
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-700 whitespace-nowrap"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Replay
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.nextLevel()}
+                className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-lg bg-[#E04A32] px-5 font-display text-sm font-semibold text-white transition-colors hover:bg-[#c93e28] whitespace-nowrap"
+              >
+                {hud.levelIndex + 1 < hud.levelCount ? 'Next Course' : 'Play Again'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => engineRef.current?.returnToTitle()}
+              className="mt-3 w-full py-2 text-center text-xs font-medium text-slate-400 transition-colors hover:text-white"
+            >
+              Return to Course Menu
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #2f5e88;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas-cursor-aim {
+  cursor: crosshair;
+}
+
+import {
+  NodeIdx,
+  type AnchorState,
+  type BumperState,
+  type HazardState,
+  type InputState,
+  type PlatformDef,
+  type Ragdoll,
+  type RopeState,
+  type VerletNode,
+  type WindZoneDef,
+} from './types';
+
+export const GRAVITY = 1280; // px/s^2
+export const AIR_DRAG = 0.9985;
+export const GROUND_FRICTION = 0.86;
+export const SUBSTEP_DT = 1 / 120;
+export const CONSTRAINT_ITERS = 10;
+
+function makeNode(x: number, y: number, radius: number, invMass = 1): VerletNode {
+  return { x, y, oldX: x, oldY: y, radius, invMass };
+}
+
+export function createRagdoll(spawnX: number, spawnY: number): Ragdoll {
+  // Spawn standing slightly above launch pad surface (spawnY is feet level)
+  const footY = spawnY - 7;
+  const nodes: VerletNode[] = [
+    makeNode(spawnX, footY - 64, 11, 1.05), // 0 Head
+    makeNode(spawnX, footY - 43, 9, 0.72), // 1 Chest (core anchor)
+    makeNode(spawnX, footY - 24, 9, 0.78), // 2 Pelvis
+    makeNode(spawnX - 13, footY - 36, 5, 1.35), // 3 ElbowL
+    makeNode(spawnX - 22, footY - 26, 5, 1.35), // 4 HandL
+    makeNode(spawnX + 13, footY - 36, 5, 1.35), // 5 ElbowR
+    makeNode(spawnX + 22, footY - 26, 5, 1.35), // 6 HandR
+    makeNode(spawnX - 7, footY - 12, 5.5, 1.15), // 7 KneeL
+    makeNode(spawnX - 8, footY, 6, 1.1), // 8 FootL
+    makeNode(spawnX + 7, footY - 12, 5.5, 1.15), // 9 KneeR
+    makeNode(spawnX + 8, footY, 6, 1.1), // 10 FootR
+  ];
+
+  const dist = (a: number, b: number) =>
+    Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y);
+
+  const sticks = [
+    // Primary skeleton
+    { a: NodeIdx.Head, b: NodeIdx.Chest, length: dist(NodeIdx.Head, NodeIdx.Chest), stiffness: 1.0 },
+    { a: NodeIdx.Chest, b: NodeIdx.Pelvis, length: dist(NodeIdx.Chest, NodeIdx.Pelvis), stiffness: 1.0 },
+    // Arms
+    { a: NodeIdx.Chest, b: NodeIdx.ElbowL, length: 16, stiffness: 0.96 },
+    { a: NodeIdx.ElbowL, b: NodeIdx.HandL, length: 15, stiffness: 0.96 },
+    { a: NodeIdx.Chest, b: NodeIdx.ElbowR, length: 16, stiffness: 0.96 },
+    { a: NodeIdx.ElbowR, b: NodeIdx.HandR, length: 15, stiffness: 0.96 },
+    // Legs
+    { a: NodeIdx.Pelvis, b: NodeIdx.KneeL, length: 17, stiffness: 0.98 },
+    { a: NodeIdx.KneeL, b: NodeIdx.FootL, length: 16, stiffness: 0.98 },
+    { a: NodeIdx.Pelvis, b: NodeIdx.KneeR, length: 17, stiffness: 0.98 },
+    { a: NodeIdx.KneeR, b: NodeIdx.FootR, length: 16, stiffness: 0.98 },
+    // Soft structural spine brace so head stays springy without folding into hips
+    { a: NodeIdx.Head, b: NodeIdx.Pelvis, length: dist(NodeIdx.Head, NodeIdx.Pelvis), stiffness: 0.28 },
+  ];
+
+  // Flowing 7-node scarf anchored to Chest
+  const scarf: VerletNode[] = [];
+  for (let i = 0; i < 7; i++) {
+    scarf.push(makeNode(spawnX - i * 8, footY - 46 + i * 1.2, 3, 1.4));
+  }
+  scarf[0].pinned = true;
+
+  return {
+    nodes,
+    sticks,
+    scarf,
+    facing: 1,
+    grounded: false,
+    dead: false,
+    stunTimer: 0,
+    blinkTimer: 2.2,
+    lastSpeed: 0,
+  };
+}
+
+export function createInitialRope(): RopeState {
+  return {
+    active: false,
+    anchorId: null,
+    anchorX: 0,
+    anchorY: 0,
+    length: 0,
+    minLength: 62,
+    maxLength: 420,
+    shootProgress: 0,
+    tension: 0,
+    handIdx: NodeIdx.HandR,
+    creakCooldown: 0,
+  };
+}
+
+export function getRagdollCenter(r: Ragdoll): { x: number; y: number; vx: number; vy: number } {
+  const chest = r.nodes[NodeIdx.Chest];
+  const pelvis = r.nodes[NodeIdx.Pelvis];
+  const x = (chest.x + pelvis.x) * 0.5;
+  const y = (chest.y + pelvis.y) * 0.5;
+  const vx = ((chest.x - chest.oldX) + (pelvis.x - pelvis.oldX)) * 0.5 / SUBSTEP_DT;
+  const vy = ((chest.y - chest.oldY) + (pelvis.y - pelvis.oldY)) * 0.5 / SUBSTEP_DT;
+  return { x, y, vx, vy };
+}
+
+export function applyImpulseToRagdoll(r: Ragdoll, ix: number, iy: number): void {
+  const scale = SUBSTEP_DT;
+  for (const n of r.nodes) {
+    n.oldX -= ix * scale;
+    n.oldY -= iy * scale;
+  }
+}
+
+export function selectBestAnchor(
+  ragdoll: Ragdoll,
+  anchors: AnchorState[],
+  input: InputState
+): AnchorState | null {
+  const chest = ragdoll.nodes[NodeIdx.Chest];
+  const center = getRagdollCenter(ragdoll);
+
+  let best: AnchorState | null = null;
+  let bestScore = Infinity;
+
+  for (const a of anchors) {
+    if (a.broken) continue;
+    const dx = a.x - chest.x;
+    const dy = a.y - chest.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > a.range || dist < 18) continue;
+
+    // Default forward-biased score (rewards anchors slightly ahead & above)
+    const velBias = center.vx > 80 ? -Math.min(dx, 240) * 0.48 : center.vx < -80 ? Math.min(dx, -240) * 0.3 : -Math.min(dx, 180) * 0.32;
+    const aboveBias = dy < 0 ? -42 : dy * 0.35;
+    let score = dist + velBias + aboveBias;
+
+    // If user is actively aiming with the mouse cursor, gently favor anchor closest to cursor
+    if (input.pointerActive) {
+      const pDist = Math.hypot(a.x - input.pointerWorldX, a.y - input.pointerWorldY);
+      if (pDist < 190) {
+        score -= (190 - pDist) * 2.1;
+      }
+    }
+
+    if (score < bestScore) {
+      bestScore = score;
+      best = a;
+    }
+  }
+
+  return best;
+}
+
+export interface PhysicsCallbacks {
+  onBumperHit: (b: BumperState, impactSpeed: number) => void;
+  onHazardHit: (h: HazardState) => void;
+  onRopeSnapTight: (tension: number) => void;
+  onAnchorBreak: (a: AnchorState) => void;
+  onPlatformLand: (x: number, y: number, impactSpeed: number) => void;
+}
+
+export function stepPhysics(
+  ragdoll: Ragdoll,
+  rope: RopeState,
+  anchors: AnchorState[],
+  platforms: PlatformDef[],
+  bumpers: BumperState[],
+  hazards: HazardState[],
+  windZones: WindZoneDef[],
+  input: InputState,
+  simTime: number,
+  dt: number,
+  gravityScale: number,
+  callbacks: PhysicsCallbacks
+): void {
+  const dt2 = dt * dt;
+
+  // Update moving anchors
+  for (const a of anchors) {
+    const prevX = a.x;
+    const prevY = a.y;
+    if (a.kind === 'moving') {
+      const t = Math.sin(simTime * a.moveSpeed + a.movePhase);
+      a.x = a.baseX + a.moveDx * t;
+      a.y = a.baseY + a.moveDy * t;
+    }
+    a.vx = (a.x - prevX) / dt;
+    a.vy = (a.y - prevY) / dt;
+    a.pulse = Math.max(0, a.pulse - dt * 5.2);
+
+    if (a.broken) {
+      a.respawnTimer -= dt;
+      if (a.respawnTimer <= 0) {
+        a.broken = false;
+        a.attachedTimer = 0;
+      }
+    } else if (a.kind === 'timed' && (!rope.active || rope.anchorId !== a.id) && a.attachedTimer > 0) {
+      a.attachedTimer = Math.max(0, a.attachedTimer - dt * 0.65);
+    }
+  }
+
+  // Update moving/spinning hazards
+  for (const h of hazards) {
+    h.angle += h.spinSpeed * dt;
+    if (h.moveDx !== 0 || h.moveDy !== 0) {
+      const t = Math.sin(simTime * h.moveSpeed + h.movePhase);
+      h.x = h.baseX + h.moveDx * t;
+      h.y = h.baseY + h.moveDy * t;
+    }
+  }
+
+  // Decay bumper flashes
+  for (const b of bumpers) {
+    b.hitFlash = Math.max(0, b.hitFlash - dt * 4.5);
+  }
+
+  // Follow active anchor if moving or break if timed
+  let activeAnchor: AnchorState | null = null;
+  if (rope.active && rope.anchorId) {
+    activeAnchor = anchors.find((a) => a.id === rope.anchorId) ?? null;
+    if (!activeAnchor || activeAnchor.broken) {
+      rope.active = false;
+      rope.anchorId = null;
+      rope.tension = 0;
+    } else {
+      rope.anchorX = activeAnchor.x;
+      rope.anchorY = activeAnchor.y;
+      rope.shootProgress = Math.min(1, rope.shootProgress + dt * 22);
+
+      if (activeAnchor.kind === 'timed') {
+        activeAnchor.attachedTimer += dt;
+        if (activeAnchor.attachedTimer >= activeAnchor.breakTime) {
+          activeAnchor.broken = true;
+          activeAnchor.respawnTimer = 2.8;
+          rope.active = false;
+          rope.anchorId = null;
+          rope.tension = 0;
+          callbacks.onAnchorBreak(activeAnchor);
+          activeAnchor = null;
+        }
+      }
+    }
+  }
+
+  // Determine facing direction & blink
+  const chestNode = ragdoll.nodes[NodeIdx.Chest];
+  const chestVx = (chestNode.x - chestNode.oldX) / dt;
+  const chestVy = (chestNode.y - chestNode.oldY) / dt;
+  const currentSpeed = Math.hypot(chestVx, chestVy);
+  ragdoll.lastSpeed = currentSpeed;
+
+  if (chestVx > 45) ragdoll.facing = 1;
+  else if (chestVx < -45) ragdoll.facing = -1;
+
+  ragdoll.blinkTimer -= dt;
+  if (ragdoll.blinkTimer <= -0.14) {
+    ragdoll.blinkTimer = 2.4 + Math.random() * 2.5;
+  }
+
+  // Determine wind force acting on center
+  let windFx = 0;
+  let windFy = 0;
+  for (const w of windZones) {
+    if (
+      chestNode.x >= w.x &&
+      chestNode.x <= w.x + w.w &&
+      chestNode.y >= w.y &&
+      chestNode.y <= w.y + w.h
+    ) {
+      windFx += w.forceX;
+      windFy += w.forceY;
+    }
+  }
+
+  // Player pump / air control forces
+  const moveLeft = input.left || input.touchLeft;
+  const moveRight = input.right || input.touchRight;
+  const horiz = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+
+  let pumpAx = 0;
+  let pumpAy = 0;
+
+  if (!ragdoll.dead) {
+    if (rope.active && activeAnchor) {
+      // Reel in / slacken rope length smoothly
+      if (input.up) {
+        rope.length = Math.max(rope.minLength, rope.length - 250 * dt);
+      } else if (input.down) {
+        rope.length = Math.min(rope.maxLength, rope.length + 250 * dt);
+      }
+
+      // Tangential swing pump (incredibly satisfying pendulum energy control!)
+      const dx = chestNode.x - rope.anchorX;
+      const dy = chestNode.y - rope.anchorY;
+      const dist = Math.hypot(dx, dy) || 1;
+      // Tangent vector pointing roughly rightward when below anchor
+      let tx = -dy / dist;
+      let ty = dx / dist;
+      if (tx < 0) {
+        tx = -tx;
+        ty = -ty;
+      }
+
+      if (horiz !== 0) {
+        const pumpStrength = 980;
+        pumpAx = tx * horiz * pumpStrength;
+        pumpAy = ty * horiz * pumpStrength * 0.72;
+      }
+    } else if (!ragdoll.grounded) {
+      // Gentle mid-air steering
+      if (horiz !== 0) {
+        pumpAx = horiz * 340;
+      }
+    } else {
+      // Grounded walk nudge so player can hop or step off the launch ledge comfortably
+      if (horiz !== 0) {
+        pumpAx = horiz * 720;
+      }
+    }
+  }
+
+  // Integrate ragdoll Verlet nodes
+  for (let i = 0; i < ragdoll.nodes.length; i++) {
+    const n = ragdoll.nodes[i];
+    if (n.pinned) continue;
+
+    let vx = (n.x - n.oldX) * AIR_DRAG;
+    let vy = (n.y - n.oldY) * AIR_DRAG;
+
+    // Velocity cap prevents extreme physics blowups
+    const maxStep = 28;
+    const stepLen = Math.hypot(vx, vy);
+    if (stepLen > maxStep) {
+      const s = maxStep / stepLen;
+      vx *= s;
+      vy *= s;
+    }
+
+    n.oldX = n.x;
+    n.oldY = n.y;
+
+    let ax = windFx;
+    let ay = GRAVITY * gravityScale + windFy;
+
+    // Apply player control mostly to core torso nodes so limbs trail organically
+    if (i === NodeIdx.Chest || i === NodeIdx.Pelvis) {
+      ax += pumpAx;
+      ay += pumpAy;
+    } else if (i === NodeIdx.Head) {
+      ax += pumpAx * 0.45;
+      ay += pumpAy * 0.45;
+    }
+
+    // Subtle self-righting posture while standing on launch/finish deck or lightly alive
+    if (ragdoll.grounded && !ragdoll.dead) {
+      if (i === NodeIdx.Head) ay -= 520;
+      if (i === NodeIdx.Chest) ay -= 210;
+    }
+
+    // While swinging, pull the free hand gently outward/forward for expressive athletic pose
+    if (rope.active && !ragdoll.dead && i !== rope.handIdx) {
+      if (i === NodeIdx.HandL || i === NodeIdx.HandR) {
+        ax += ragdoll.facing * 260;
+        ay -= 140;
+      }
+      if (i === NodeIdx.FootL || i === NodeIdx.FootR) {
+        ax -= chestVx * 0.14;
+      }
+    }
+
+    n.x += vx + ax * dt2;
+    n.y += vy + ay * dt2;
+  }
+
+  // Integrate scarf physics (lightweight fluttering silk)
+  const neckX = ragdoll.nodes[NodeIdx.Chest].x - ragdoll.facing * 3;
+  const neckY = ragdoll.nodes[NodeIdx.Chest].y - 7;
+  ragdoll.scarf[0].x = neckX;
+  ragdoll.scarf[0].y = neckY;
+  ragdoll.scarf[0].oldX = neckX;
+  ragdoll.scarf[0].oldY = neckY;
+
+  for (let i = 1; i < ragdoll.scarf.length; i++) {
+    const s = ragdoll.scarf[i];
+    const vx = (s.x - s.oldX) * 0.965;
+    const vy = (s.y - s.oldY) * 0.965;
+    s.oldX = s.x;
+    s.oldY = s.y;
+    const flutter = Math.sin(simTime * 16 + i * 1.4) * (140 + currentSpeed * 0.55);
+    const breezeX = -ragdoll.facing * 95 + windFx * 0.65 + Math.cos(simTime * 9 + i) * 70;
+    s.x += vx + breezeX * dt2;
+    s.y += vy + (GRAVITY * 0.18 + windFy * 0.55 + flutter) * dt2;
+  }
+
+  // Constraint solver loop
+  const wasGrounded = ragdoll.grounded;
+  let nowGrounded = false;
+  let maxImpact = 0;
+  let peakTension = 0;
+  let prevTension = rope.tension;
+
+  const ropeHand = ragdoll.nodes[rope.handIdx];
+  const chest = ragdoll.nodes[NodeIdx.Chest];
+
+  for (let iter = 0; iter < CONSTRAINT_ITERS; iter++) {
+    // 1. Grapple Rope constraint (unilateral: only pulls when taut!)
+    if (rope.active && activeAnchor) {
+      // Primary connection to gripping hand
+      const hx = ropeHand.x - rope.anchorX;
+      const hy = ropeHand.y - rope.anchorY;
+      const hDist = Math.hypot(hx, hy) || 0.0001;
+      if (hDist > rope.length) {
+        const diff = (hDist - rope.length) / hDist;
+        const stiffness = 0.85;
+        ropeHand.x -= hx * diff * stiffness;
+        ropeHand.y -= hy * diff * stiffness;
+        peakTension = Math.max(peakTension, Math.min(1, (hDist - rope.length) / 6));
+      }
+
+      // Stabilizing core constraint to chest so high-G swings transfer crisp momentum into the whole ragdoll
+      const chestMaxLen = rope.length + 24;
+      const cx = chest.x - rope.anchorX;
+      const cy = chest.y - rope.anchorY;
+      const cDist = Math.hypot(cx, cy) || 0.0001;
+      if (cDist > chestMaxLen) {
+        const diff = (cDist - chestMaxLen) / cDist;
+        chest.x -= cx * diff * 0.92;
+        chest.y -= cy * diff * 0.92;
+        // Slightly align hand directly along taut line toward anchor
+        const nx = (chest.x - rope.anchorX) / cDist;
+        const ny = (chest.y - rope.anchorY) / cDist;
+        ropeHand.x = rope.anchorX + nx * Math.min(rope.length, cDist - 22);
+        ropeHand.y = rope.anchorY + ny * Math.min(rope.length, cDist - 22);
+        peakTension = Math.max(peakTension, Math.min(1, (cDist - chestMaxLen) / 3.5));
+      }
+    }
+
+    // 2. Ragdoll bone constraints
+    for (const stick of ragdoll.sticks) {
+      const a = ragdoll.nodes[stick.a];
+      const b = ragdoll.nodes[stick.b];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 0.0001;
+      const invSum = a.invMass + b.invMass;
+      if (invSum === 0) continue;
+      const diff = ((d - stick.length) / d) * stick.stiffness;
+      const corrX = dx * diff;
+      const corrY = dy * diff;
+      a.x += corrX * (a.invMass / invSum);
+      a.y += corrY * (a.invMass / invSum);
+      b.x -= corrX * (b.invMass / invSum);
+      b.y -= corrY * (b.invMass / invSum);
+    }
+
+    // 3. Soft standing posture helper when grounded on start/finish deck
+    if (wasGrounded && !rope.active && !ragdoll.dead && iter === 0) {
+      const pelvis = ragdoll.nodes[NodeIdx.Pelvis];
+      const head = ragdoll.nodes[NodeIdx.Head];
+      const midFootX = (ragdoll.nodes[NodeIdx.FootL].x + ragdoll.nodes[NodeIdx.FootR].x) * 0.5;
+      chest.x += (midFootX - chest.x) * 0.03;
+      head.x += (chest.x - head.x) * 0.08;
+      if (pelvis.y > chest.y + 8) {
+        chest.y -= 0.08;
+        head.y -= 0.14;
+      }
+    }
+
+    // 4. Platform collision (solid AABB with circle radius)
+    for (const p of platforms) {
+      for (const n of ragdoll.nodes) {
+        const closestX = Math.max(p.x, Math.min(n.x, p.x + p.w));
+        const closestY = Math.max(p.y, Math.min(n.y, p.y + p.h));
+        const dx = n.x - closestX;
+        const dy = n.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < n.radius * n.radius) {
+          let nx = 0;
+          let ny = -1;
+          let overlap = 0;
+
+          if (distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            nx = dx / dist;
+            ny = dy / dist;
+            overlap = n.radius - dist;
+          } else {
+            // Inside rect — push out shortest axis
+            const leftPen = n.x - p.x;
+            const rightPen = p.x + p.w - n.x;
+            const topPen = n.y - p.y;
+            const botPen = p.y + p.h - n.y;
+            const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+            if (minPen === topPen) {
+              nx = 0;
+              ny = -1;
+              overlap = topPen + n.radius;
+            } else if (minPen === botPen) {
+              nx = 0;
+              ny = 1;
+              overlap = botPen + n.radius;
+            } else if (minPen === leftPen) {
+              nx = -1;
+              ny = 0;
+              overlap = leftPen + n.radius;
+            } else {
+              nx = 1;
+              ny = 0;
+              overlap = rightPen + n.radius;
+            }
+          }
+
+          n.x += nx * overlap;
+          n.y += ny * overlap;
+
+          // Surface friction + bounce suppression
+          const vx = n.x - n.oldX;
+          const vy = n.y - n.oldY;
+          const vn = vx * nx + vy * ny;
+          if (vn < 0) {
+            const impact = -vn / dt;
+            if (impact > maxImpact) maxImpact = impact;
+            // Tangential velocity damp
+            const tx = -ny;
+            const ty = nx;
+            const vt = (vx * tx + vy * ty) * (ny < -0.5 ? GROUND_FRICTION : 0.92);
+            const bounce = impact > 260 ? 0.22 : 0.0;
+            const newVn = -vn * bounce;
+            n.oldX = n.x - (tx * vt + nx * newVn);
+            n.oldY = n.y - (ty * vt + ny * newVn);
+          }
+
+          if (ny < -0.65) {
+            nowGrounded = true;
+          }
+        }
+      }
+    }
+
+    // 5. Scarf chain constraints (fast, always keeps scarf attached cleanly)
+    const scarfSegLen = 8.2;
+    for (let i = 0; i < ragdoll.scarf.length - 1; i++) {
+      const a = ragdoll.scarf[i];
+      const b = ragdoll.scarf[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 0.0001;
+      const diff = (d - scarfSegLen) / d;
+      if (a.pinned) {
+        b.x -= dx * diff;
+        b.y -= dy * diff;
+      } else {
+        a.x += dx * diff * 0.35;
+        a.y += dy * diff * 0.35;
+        b.x -= dx * diff * 0.65;
+        b.y -= dy * diff * 0.65;
+      }
+    }
+  }
+
+  ragdoll.grounded = nowGrounded;
+  rope.tension = rope.active ? rope.tension * 0.72 + peakTension * 0.28 : 0;
+  rope.creakCooldown = Math.max(0, rope.creakCooldown - dt);
+
+  if (rope.active && peakTension > 0.62 && prevTension < 0.35 && rope.creakCooldown <= 0) {
+    rope.creakCooldown = 0.26;
+    callbacks.onRopeSnapTight(peakTension);
+  }
+
+  if (!wasGrounded && nowGrounded && maxImpact > 190) {
+    callbacks.onPlatformLand(chest.x, ragdoll.nodes[NodeIdx.FootL].y, maxImpact);
+  }
+
+  // Bumper checks (whole body circle test against chest/pelvis/feet)
+  if (!ragdoll.dead) {
+    for (const b of bumpers) {
+      if (b.hitFlash > 0.55) continue;
+      let hitNode: VerletNode | null = null;
+      let minDist = Infinity;
+      for (const n of ragdoll.nodes) {
+        const d = Math.hypot(n.x - b.x, n.y - b.y);
+        if (d < b.r + n.radius + 4 && d < minDist) {
+          minDist = d;
+          hitNode = n;
+        }
+      }
+      if (hitNode) {
+        let dirX = b.dirX ?? 0;
+        let dirY = b.dirY ?? 0;
+        if (dirX === 0 && dirY === 0) {
+          dirX = chest.x - b.x;
+          dirY = chest.y - b.y;
+          const len = Math.hypot(dirX, dirY) || 1;
+          dirX /= len;
+          dirY /= len;
+          // Ensure bumpers always offer an upward kick feel
+          if (dirY > -0.25) {
+            dirY = -0.82;
+            const norm = Math.hypot(dirX, dirY);
+            dirX /= norm;
+            dirY /= norm;
+          }
+        } else {
+          const len = Math.hypot(dirX, dirY) || 1;
+          dirX /= len;
+          dirY /= len;
+        }
+
+        const speed = b.power;
+        for (const n of ragdoll.nodes) {
+          n.x += dirX * 8;
+          n.y += dirY * 8;
+          n.oldX = n.x - dirX * speed * dt;
+          n.oldY = n.y - dirY * speed * dt;
+        }
+        // Release grapple smoothly if slammed into a bumper from underneath
+        if (rope.active && rope.tension < 0.2) {
+          // Keep rope if swinging intentionally, otherwise let them soar
+        }
+        b.hitFlash = 1;
+        callbacks.onBumperHit(b, speed);
+      }
+    }
+
+    // Hazard checks (spinning iron pinwheels)
+    for (const h of hazards) {
+      let struck = false;
+      const hitRadius = h.r * 0.82;
+      for (let i = 0; i < 3; i++) {
+        const n = ragdoll.nodes[i]; // Head, Chest, Pelvis fair hitbox
+        if (Math.hypot(n.x - h.x, n.y - h.y) < hitRadius + n.radius) {
+          struck = true;
+          break;
+        }
+      }
+      if (struck) {
+        ragdoll.dead = true;
+        rope.active = false;
+        rope.anchorId = null;
+        rope.tension = 0;
+        const dx = chest.x - h.x;
+        const dy = chest.y - h.y;
+        const len = Math.hypot(dx, dy) || 1;
+        applyImpulseToRagdoll(ragdoll, (dx / len) * 580, (dy / len) * 460 - 260);
+        callbacks.onHazardHit(h);
+        break;
+      }
+    }
+  }
+}
+
+import type { LevelRecord, SaveData } from './types';
+
+const STORAGE_KEY = 'skyhook_save_v1';
+const MUTE_KEY = 'skyhook_muted_v1';
+
+export function loadSaveData(): SaveData {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return {};
+    return parsed as SaveData;
+  } catch {
+    return {};
+  }
+}
+
+export function saveLevelResult(
+  levelId: number,
+  time: number,
+  stars: number
+): { saveData: SaveData; isNewBest: boolean } {
+  const data = loadSaveData();
+  const existing: LevelRecord = data[levelId] ?? {
+    completed: false,
+    bestTime: null,
+    bestStars: 0,
+  };
+
+  const isNewBest = existing.bestTime === null || time < existing.bestTime;
+  data[levelId] = {
+    completed: true,
+    bestTime: isNewBest ? time : existing.bestTime,
+    bestStars: Math.max(existing.bestStars, stars),
+  };
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors
+  }
+
+  return { saveData: data, isNewBest };
+}
+
+export function loadMuted(): boolean {
+  try {
+    return window.localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveMuted(muted: boolean): void {
+  try {
+    window.localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function computeMedal(
+  time: number,
+  goldTime: number,
+  silverTime: number
+): 'gold' | 'silver' | 'bronze' {
+  if (time <= goldTime) return 'gold';
+  if (time <= silverTime) return 'silver';
+  return 'bronze';
+}
+
+export class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private muted: boolean;
+
+  constructor(muted: boolean) {
+    this.muted = muted;
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+  }
+
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  private ensureCtx(): AudioContext | null {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    return this.ctx;
+  }
+
+  unlock(): void {
+    this.ensureCtx();
+  }
+
+  playGrappleLatch(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Crisp metallic brass clink
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    const base = 760 + Math.random() * 110;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.035);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.85, now + 0.09);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+
+    // Subtle mechanical click overtone
+    const click = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    click.type = 'sine';
+    click.frequency.setValueAtTime(1650, now);
+    click.frequency.exponentialRampToValueAtTime(620, now + 0.025);
+    clickGain.gain.setValueAtTime(0.07, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+    click.connect(clickGain);
+    clickGain.connect(ctx.destination);
+    click.start(now);
+    click.stop(now + 0.035);
+  }
+
+  playRelease(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Short soft air whoosh
+    const bufferSize = Math.floor(ctx.sampleRate * 0.08);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+    filter.Q.value = 1.6;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  }
+
+  playRopeCreak(tension: number): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140 + tension * 65, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.045 * tension, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  playStar(index: number): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [587.33, 739.99, 880]; // D5, F#5, A5 bright ascending
+    const base = notes[Math.min(index, notes.length - 1)];
+
+    [1, 1.5].forEach((mult, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base * mult, now + i * 0.055);
+      gain.gain.setValueAtTime(0.001, now + i * 0.055);
+      gain.gain.linearRampToValueAtTime(0.11 / (i + 1), now + i * 0.055 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.34);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.055);
+      osc.stop(now + i * 0.055 + 0.36);
+    });
+  }
+
+  playBumper(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.24);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  playCheckpoint(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.45);
+    });
+  }
+
+  playAnchorBreak(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(360, now);
+    osc.frequency.exponentialRampToValueAtTime(85, now + 0.16);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  playLand(intensity: number): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.min(0.14, intensity * 0.00025);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(115, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.08);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  playFail(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.3);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  }
+
+  playVictory(): void {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+    chord.forEach((freq, i) => {
+      const t = now + i * 0.085;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === chord.length - 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.68);
+    });
+  }
+}
+
+import {
+  NodeIdx,
+  type AnchorState,
+  type BumperState,
+  type CheckpointState,
+  type HazardState,
+  type LevelDef,
+  type Particle,
+  type PlatformDef,
+  type Ragdoll,
+  type RopeState,
+  type StarState,
+  type TrailPoint,
+  type WindZoneDef,
+} from './types';
+
+export interface CameraState {
+  x: number;
+  y: number;
+  zoom: number;
+  shakeX: number;
+  shakeY: number;
+}
+
+export interface RenderContextData {
+  width: number;
+  height: number;
+  time: number;
+  level: LevelDef;
+  camera: CameraState;
+  ragdoll: Ragdoll;
+  rope: RopeState;
+  anchors: AnchorState[];
+  targetAnchor: AnchorState | null;
+  bumpers: BumperState[];
+  hazards: HazardState[];
+  windZones: WindZoneDef[];
+  checkpoints: CheckpointState[];
+  stars: StarState[];
+  particles: Particle[];
+  trail: TrailPoint[];
+  showAimHint: boolean;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function drawRidgeLayer(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  camX: number,
+  parallax: number,
+  baseY: number,
+  amp: number,
+  period: number,
+  seed: number,
+  color: string,
+  highlightColor?: string
+): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-20, h + 20);
+  const step = 44;
+  const pts: Array<{ x: number; y: number }> = [];
+  for (let sx = -20; sx <= w + step + 20; sx += step) {
+    const wx = sx + camX * parallax;
+    const p1 = Math.sin(wx / period + seed) * amp;
+    const p2 = Math.sin(wx / (period * 0.48) + seed * 2.3) * (amp * 0.42);
+    const p3 = Math.abs(Math.sin(wx / (period * 0.27) + seed * 4.1)) * (amp * 0.25);
+    // Sharper alpine crest shaping
+    const ridgeY = baseY - (p1 + p2 - p3);
+    pts.push({ x: sx, y: ridgeY });
+    ctx.lineTo(sx, ridgeY);
+  }
+  ctx.lineTo(w + 20, h + 20);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  if (highlightColor) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.strokeStyle = highlightColor;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.16;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCloud(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  tint: string,
+  shadow: string
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Soft bottom shadow
+  ctx.fillStyle = shadow;
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 62, 16, 0, 0, Math.PI * 2);
+  ctx.ellipse(-34, 14, 34, 13, 0, 0, Math.PI * 2);
+  ctx.ellipse(38, 13, 36, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bright puffs
+  ctx.fillStyle = tint;
+  ctx.beginPath();
+  ctx.ellipse(-38, 6, 32, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(-10, -8, 34, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(22, -2, 30, 21, 0, 0, Math.PI * 2);
+  ctx.ellipse(46, 8, 26, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPine(ctx: CanvasRenderingContext2D, x: number, baseY: number, scale: number, tint: string): void {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+
+  // Trunk
+  ctx.fillStyle = '#3E2E22';
+  ctx.fillRect(-3, -10, 6, 12);
+
+  // Layered triangular boughs
+  ctx.fillStyle = tint;
+  for (let i = 0; i < 3; i++) {
+    const ty = -10 - i * 16;
+    const hw = 18 - i * 4.2;
+    ctx.beginPath();
+    ctx.moveTo(0, ty - 24);
+    ctx.lineTo(-hw, ty);
+    ctx.lineTo(hw, ty);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBackground(ctx: CanvasRenderingContext2D, d: RenderContextData): void {
+  const { width: w, height: h, level, camera, time } = d;
+  const sky = level.sky;
+
+  // Sky vertical gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, sky.zenith);
+  grad.addColorStop(0.55, sky.mid);
+  grad.addColorStop(1, sky.horizon);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Sun disc + soft atmospheric bloom
+  const sx = w * sky.sunX - camera.x * 0.015;
+  const sy = h * sky.sunY - camera.y * 0.01;
+  const halo = ctx.createRadialGradient(sx, sy, 14, sx, sy, Math.max(w, h) * 0.28);
+  halo.addColorStop(0, sky.sunGlow);
+  halo.addColorStop(0.35, 'rgba(255, 240, 210, 0.16)');
+  halo.addColorStop(1, 'rgba(255, 240, 210, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.beginPath();
+  ctx.arc(sx, sy, Math.min(w, h) * 0.042, 0, Math.PI * 2);
+  ctx.fillStyle = sky.sunColor;
+  ctx.fill();
+
+  // Drifting parallax clouds
+  const cloudWrap = w + 380;
+  for (let i = 0; i < 6; i++) {
+    const baseSpeed = 6 + (i % 3) * 4;
+    const rawX = i * 290 - camera.x * (0.045 + (i % 2) * 0.03) + time * baseSpeed;
+    const cx = ((rawX % cloudWrap) + cloudWrap) % cloudWrap - 180;
+    const cy = h * (0.14 + (i % 4) * 0.085) + Math.sin(time * 0.25 + i) * 5;
+    drawCloud(ctx, cx, cy, 0.72 + (i % 3) * 0.28, sky.cloudTint, sky.cloudShadow);
+  }
+
+  // Three atmospheric alpine mountain layers
+  drawRidgeLayer(ctx, w, h, camera.x, 0.08, h * 0.72, 75, 230, 1.3 + level.id * 0.7, sky.ridgeFar, sky.ambientLight);
+  drawRidgeLayer(ctx, w, h, camera.x, 0.16, h * 0.81, 68, 195, 3.1 + level.id * 1.2, sky.ridgeMid, sky.ambientLight);
+
+  // Subtle valley mist band separating mid & near peaks
+  const mistGrad = ctx.createLinearGradient(0, h * 0.65, 0, h);
+  mistGrad.addColorStop(0, 'rgba(255,255,255,0)');
+  mistGrad.addColorStop(1, sky.mist);
+  ctx.fillStyle = mistGrad;
+  ctx.fillRect(0, h * 0.65, w, h * 0.35);
+
+  drawRidgeLayer(ctx, w, h, camera.x, 0.28, h * 0.91, 56, 155, 5.4 + level.id * 0.9, sky.ridgeNear);
+
+  // Subtle distant floating sun motes
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  for (let i = 0; i < 18; i++) {
+    const mx = (((i * 197 - camera.x * 0.2 + time * (8 + (i % 4) * 3)) % (w + 40)) + (w + 40)) % (w + 40) - 20;
+    const my = (((i * 113 - camera.y * 0.1 + Math.sin(time * 0.7 + i) * 20) % h) + h) % h;
+    const mr = 1.1 + (i % 3) * 0.6;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawPlatform(ctx: CanvasRenderingContext2D, p: PlatformDef, time: number): void {
+  ctx.save();
+
+  // Main stone body
+  const rockGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + Math.min(p.h, 280));
+  rockGrad.addColorStop(0, '#5A6B78');
+  rockGrad.addColorStop(0.28, '#3B4A57');
+  rockGrad.addColorStop(1, '#222F3A');
+  ctx.fillStyle = rockGrad;
+  drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 12);
+  ctx.fill();
+
+  // Subtle cliff facet shading stripes
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let fx = p.x + 18; fx < p.x + p.w; fx += 58) {
+    ctx.beginPath();
+    ctx.moveTo(fx, p.y);
+    ctx.lineTo(fx + 26, p.y);
+    ctx.lineTo(fx + 10, p.y + p.h);
+    ctx.lineTo(fx - 12, p.y + p.h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(p.x + p.w - 18, p.y, 18, p.h);
+  ctx.restore();
+
+  // Dark crisp rock outline
+  ctx.strokeStyle = '#18242E';
+  ctx.lineWidth = 2.5;
+  drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 12);
+  ctx.stroke();
+
+  // Background pines resting behind top cap
+  if (p.hasPines) {
+    if (p.style === 'launch') {
+      drawPine(ctx, p.x + 36, p.y + 4, 0.92, '#2B5342');
+      drawPine(ctx, p.x + 68, p.y + 4, 0.68, '#386853');
+    } else if (p.style === 'finish') {
+      drawPine(ctx, p.x + p.w - 42, p.y + 4, 1.0, '#2B5342');
+      drawPine(ctx, p.x + p.w - 78, p.y + 4, 0.72, '#386853');
+    } else {
+      drawPine(ctx, p.x + 28, p.y + 4, 0.76, '#2B5342');
+    }
+  }
+
+  // Sunlit grass / timber top cap
+  if (p.style === 'launch' || p.style === 'finish') {
+    const capColor = p.style === 'finish' ? '#D6D3CB' : '#7D573A';
+    const topHighlight = p.style === 'finish' ? '#F3F1EC' : '#A67853';
+    ctx.fillStyle = capColor;
+    drawRoundedRect(ctx, p.x - 4, p.y - 4, p.w + 8, 18, 5);
+    ctx.fill();
+    ctx.fillStyle = topHighlight;
+    ctx.fillRect(p.x, p.y - 3, p.w, 6);
+    ctx.strokeStyle = '#18242E';
+    ctx.lineWidth = 2.2;
+    drawRoundedRect(ctx, p.x - 4, p.y - 4, p.w + 8, 18, 5);
+    ctx.stroke();
+
+    // Subtle wooden deck planks on launch platform
+    if (p.style === 'launch') {
+      ctx.strokeStyle = 'rgba(24, 36, 46, 0.35)';
+      ctx.lineWidth = 1.5;
+      for (let px = p.x + 26; px < p.x + p.w; px += 28) {
+        ctx.beginPath();
+        ctx.moveTo(px, p.y - 4);
+        ctx.lineTo(px, p.y + 14);
+        ctx.stroke();
+      }
+      // Subtle painted takeoff arrow
+      ctx.fillStyle = 'rgba(255, 244, 214, 0.65)';
+      const arrowX = p.x + p.w - 36;
+      const arrowY = p.y - 16 + Math.sin(time * 3.2) * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(arrowX - 10, arrowY - 4);
+      ctx.lineTo(arrowX + 2, arrowY - 4);
+      ctx.lineTo(arrowX + 2, arrowY - 9);
+      ctx.lineTo(arrowX + 12, arrowY);
+      ctx.lineTo(arrowX + 2, arrowY + 9);
+      ctx.lineTo(arrowX + 2, arrowY + 4);
+      ctx.lineTo(arrowX - 10, arrowY + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else {
+    // Natural alpine mossy cap
+    ctx.fillStyle = '#4B775C';
+    drawRoundedRect(ctx, p.x - 3, p.y - 4, p.w + 6, 16, 6);
+    ctx.fill();
+    ctx.fillStyle = '#6EA07E';
+    ctx.fillRect(p.x + 4, p.y - 3, p.w - 8, 5);
+    ctx.strokeStyle = '#18242E';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, p.x - 3, p.y - 4, p.w + 6, 16, 6);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawWindZone(ctx: CanvasRenderingContext2D, w: WindZoneDef, time: number): void {
+  ctx.save();
+  // Faint translucent air column
+  const grad = ctx.createLinearGradient(w.x, w.y + w.h, w.x, w.y);
+  grad.addColorStop(0, 'rgba(235, 248, 255, 0.02)');
+  grad.addColorStop(0.5, 'rgba(235, 248, 255, 0.12)');
+  grad.addColorStop(1, 'rgba(235, 248, 255, 0.02)');
+  ctx.fillStyle = grad;
+  drawRoundedRect(ctx, w.x, w.y, w.w, w.h, 18);
+  ctx.fill();
+
+  // Animated sweeping airflow ribbons
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  const dirLen = Math.hypot(w.forceX, w.forceY) || 1;
+  const nx = w.forceX / dirLen;
+  const ny = w.forceY / dirLen;
+
+  const ribbonCount = 7;
+  for (let i = 0; i < ribbonCount; i++) {
+    const phase = (time * 1.45 + i * 0.37) % 1;
+    const rx = w.x + 28 + ((i * 53) % (w.w - 56)) + nx * phase * 24;
+    const ry = w.y + w.h - phase * w.h;
+    const alpha = Math.sin(phase * Math.PI) * 0.65;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(rx - nx * 28, ry - ny * 28);
+    ctx.quadraticCurveTo(
+      rx + Math.sin(time * 5 + i) * 10,
+      ry - ny * 60,
+      rx + nx * 38,
+      ry + ny * 38
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawAnchor(
+  ctx: CanvasRenderingContext2D,
+  a: AnchorState,
+  isTarget: boolean,
+  isActive: boolean,
+  time: number,
+  showAimHint: boolean
+): void {
+  ctx.save();
+
+  // Moving steel rail track drawn behind carriage
+  if (a.kind === 'moving') {
+    const x1 = a.baseX - a.moveDx;
+    const y1 = a.baseY - a.moveDy;
+    const x2 = a.baseX + a.moveDx;
+    const y2 = a.baseY + a.moveDy;
+
+    ctx.strokeStyle = 'rgba(26, 38, 50, 0.42)';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(220, 232, 242, 0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // End rail stoppers
+    ctx.fillStyle = '#2A3744';
+    for (const [ex, ey] of [
+      [x1, y1],
+      [x2, y2],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  // Subtle target lock halo when reachable
+  if (showAimHint && !a.broken && (isTarget || isActive)) {
+    const ringRadius = isActive ? 30 + a.pulse * 8 : 30 + Math.sin(time * 7) * 3.5;
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(time * (isActive ? 1.8 : 0.9));
+    ctx.strokeStyle = isActive ? '#E04A32' : 'rgba(255, 248, 224, 0.92)';
+    ctx.lineWidth = isActive ? 2.6 : 2.2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // Subtle range ring when targeted (very faint so screen stays airy)
+  if (showAimHint && isTarget && !isActive && !a.broken) {
+    ctx.strokeStyle = 'rgba(255, 250, 235, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.range, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.translate(a.x, a.y);
+  const scale = 1 + a.pulse * 0.22;
+  ctx.scale(scale, scale);
+
+  if (a.broken) {
+    // Respawning ghostly dashed outline
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    return;
+  }
+
+  // Soft shadow disc for crisp separation against bright sky
+  ctx.fillStyle = 'rgba(18, 28, 38, 0.24)';
+  ctx.beginPath();
+  ctx.arc(0, 4, 21, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer brass/iron ring
+  const outerFill =
+    a.kind === 'timed' ? '#D97706' : a.kind === 'moving' ? '#4B6478' : '#2C3B48';
+  ctx.fillStyle = outerFill;
+  ctx.beginPath();
+  ctx.arc(0, 0, 19, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Sunlit inner brass collar
+  const brass = isActive ? '#F59E0B' : a.kind === 'timed' ? '#FCD34D' : '#DFA83B';
+  ctx.strokeStyle = brass;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner clear hole showing sky or active pin
+  ctx.fillStyle = isActive ? '#E04A32' : '#1E2A36';
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp top glint dot
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath();
+  ctx.arc(-6, -7, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Timed anchor countdown depletion arc
+  if (a.kind === 'timed' && a.attachedTimer > 0) {
+    const frac = Math.max(0, 1 - a.attachedTimer / a.breakTime);
+    ctx.strokeStyle = frac < 0.35 ? '#EF4444' : '#FEF3C7';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawBumper(ctx: CanvasRenderingContext2D, b: BumperState): void {
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  const scale = 1 + b.hitFlash * 0.28;
+  ctx.scale(scale, 1 / (1 + b.hitFlash * 0.12));
+
+  // Expanding shock ring on hit
+  if (b.hitFlash > 0.05) {
+    ctx.strokeStyle = `rgba(34, 197, 94, ${b.hitFlash * 0.7})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r + (1 - b.hitFlash) * 28, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Soft outer rim
+  ctx.fillStyle = '#1E2A36';
+  ctx.beginPath();
+  ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Spring emerald cushion
+  ctx.fillStyle = b.hitFlash > 0.2 ? '#4ADE80' : '#16A34A';
+  ctx.beginPath();
+  ctx.arc(0, 0, b.r - 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp inner ring
+  ctx.strokeStyle = '#ECFDF5';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, b.r - 11, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Directional bounce chevron
+  const dirX = b.dirX ?? 0;
+  const dirY = b.dirY ?? -1;
+  const ang = Math.atan2(dirY, dirX);
+  ctx.rotate(ang);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4, -7);
+  ctx.lineTo(5, 0);
+  ctx.lineTo(-4, 7);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawHazard(ctx: CanvasRenderingContext2D, h: HazardState): void {
+  ctx.save();
+  ctx.translate(h.x, h.y);
+  ctx.rotate(h.angle);
+
+  const spikes = 8;
+  const innerR = h.r * 0.62;
+  const outerR = h.r * 1.04;
+
+  // Spinning iron sawblade / pinwheel silhouette
+  ctx.beginPath();
+  for (let i = 0; i < spikes; i++) {
+    const a1 = (i / spikes) * Math.PI * 2;
+    const a2 = ((i + 0.35) / spikes) * Math.PI * 2;
+    const a3 = ((i + 0.72) / spikes) * Math.PI * 2;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+    else ctx.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+    ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+    ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#313E4B';
+  ctx.fill();
+  ctx.strokeStyle = '#141D26';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Vermilion warning ring on hub
+  ctx.fillStyle = '#C83E2B';
+  ctx.beginPath();
+  ctx.arc(0, 0, h.r * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#141D26';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Steel axle bolt
+  ctx.fillStyle = '#CBD5E1';
+  ctx.beginPath();
+  ctx.arc(0, 0, h.r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCheckpoint(ctx: CanvasRenderingContext2D, cp: CheckpointState, time: number): void {
+  ctx.save();
+  ctx.translate(cp.x, cp.y);
+
+  // Pole
+  ctx.strokeStyle = '#2A3642';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -64);
+  ctx.stroke();
+
+  // Waving pennant flag
+  const wave = Math.sin(time * (cp.activated ? 8 : 3.5) + cp.x) * 4;
+  ctx.fillStyle = cp.activated ? '#16A34A' : '#64748B';
+  ctx.beginPath();
+  ctx.moveTo(0, -62);
+  ctx.quadraticCurveTo(18, -58 + wave * 0.6, 36, -52 + wave);
+  ctx.lineTo(0, -40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Brass top ball
+  ctx.fillStyle = cp.activated ? '#86EFAC' : '#CBD5E1';
+  ctx.beginPath();
+  ctx.arc(0, -66, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawFinishFlag(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Subtle vertical luminous finish plane so player spots goal from far away
+  const gateGrad = ctx.createLinearGradient(0, -320, 0, 0);
+  gateGrad.addColorStop(0, 'rgba(224, 74, 50, 0)');
+  gateGrad.addColorStop(0.55, 'rgba(224, 74, 50, 0.14)');
+  gateGrad.addColorStop(1, 'rgba(255, 245, 225, 0.28)');
+  ctx.fillStyle = gateGrad;
+  ctx.fillRect(-16, -320, 32, 320);
+
+  // Timber flagpole base plinth
+  ctx.fillStyle = '#334155';
+  drawRoundedRect(ctx, -16, -12, 32, 12, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Tall sturdy flagpole
+  ctx.strokeStyle = '#2B3946';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(0, -152);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-1.5, -14);
+  ctx.lineTo(-1.5, -148);
+  ctx.stroke();
+
+  // Waving checkered flag using segmented ribbons
+  const fw = 74;
+  const fh = 42;
+  const cols = 4;
+  const rows = 2;
+  const cw = fw / cols;
+  const ch = fh / rows;
+
+  for (let c = 0; c < cols; c++) {
+    const x0 = c * cw;
+    const x1 = (c + 1) * cw;
+    const yOff0 = Math.sin(time * 7.2 - c * 0.9) * (c * 2.1);
+    const yOff1 = Math.sin(time * 7.2 - (c + 1) * 0.9) * ((c + 1) * 2.1);
+    for (let r = 0; r < rows; r++) {
+      const yTop0 = -148 + r * ch + yOff0;
+      const yTop1 = -148 + r * ch + yOff1;
+      const isDark = (c + r) % 2 === 0;
+      ctx.fillStyle = isDark ? '#E04A32' : '#FFFDF8';
+      ctx.beginPath();
+      ctx.moveTo(x0, yTop0);
+      ctx.lineTo(x1, yTop1);
+      ctx.lineTo(x1, yTop1 + ch);
+      ctx.lineTo(x0, yTop0 + ch);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Flag border outline
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -148);
+  for (let c = 1; c <= cols; c++) {
+    ctx.lineTo(c * cw, -148 + Math.sin(time * 7.2 - c * 0.9) * (c * 2.1));
+  }
+  for (let c = cols; c >= 0; c--) {
+    ctx.lineTo(c * cw, -148 + fh + Math.sin(time * 7.2 - c * 0.9) * (c * 2.1));
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  // Golden finial sphere
+  ctx.fillStyle = '#F2B84B';
+  ctx.beginPath();
+  ctx.arc(0, -156, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawStar(ctx: CanvasRenderingContext2D, s: StarState, time: number): void {
+  if (s.collected && s.collectAnim <= 0) return;
+
+  ctx.save();
+  const bob = Math.sin(time * 3.1 + s.x * 0.02) * 5;
+  ctx.translate(s.x, s.y + bob);
+
+  if (s.collected) {
+    const t = 1 - s.collectAnim;
+    ctx.scale(1 + t * 1.1, 1 + t * 1.1);
+    ctx.globalAlpha = Math.max(0, s.collectAnim);
+  } else {
+    // Soft golden sun aura
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+    glow.addColorStop(0, 'rgba(255, 224, 128, 0.55)');
+    glow.addColorStop(1, 'rgba(255, 224, 128, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.rotate(Math.sin(time * 1.8 + s.x * 0.01) * 0.14);
+
+  const spikes = 5;
+  const outerR = 16;
+  const innerR = 7.2;
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const ang = (i * Math.PI) / spikes - Math.PI / 2;
+    const px = Math.cos(ang) * r;
+    const py = Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+
+  ctx.fillStyle = '#F2B84B';
+  ctx.fill();
+  ctx.strokeStyle = '#6B430C';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Inner bright highlight facet
+  ctx.fillStyle = '#FEF3C7';
+  ctx.beginPath();
+  ctx.arc(-2.5, -3.5, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawLimb(
+  ctx: CanvasRenderingContext2D,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  width: number,
+  color: string
+): void {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = width + 3.6;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+}
+
+function drawRope(
+  ctx: CanvasRenderingContext2D,
+  rope: RopeState,
+  ragdoll: Ragdoll,
+  targetAnchor: AnchorState | null,
+  showAimHint: boolean
+): void {
+  const hand = ragdoll.nodes[rope.handIdx];
+
+  // Subtle aiming dotted sightline to candidate anchor before latching
+  if (showAimHint && !rope.active && targetAnchor && !ragdoll.dead) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(hand.x, hand.y);
+    ctx.lineTo(targetAnchor.x, targetAnchor.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  if (!rope.active) return;
+
+  // Interpolated zip endpoint for snappy launch feel
+  const tipX = hand.x + (rope.anchorX - hand.x) * rope.shootProgress;
+  const tipY = hand.y + (rope.anchorY - hand.y) * rope.shootProgress;
+
+  // Slight organic slack curve when not taut
+  const dist = Math.hypot(tipX - hand.x, tipY - hand.y);
+  const slack = Math.max(0, (rope.length - dist) * 0.25);
+
+  ctx.save();
+  const midX = (hand.x + tipX) * 0.5;
+  const midY = (hand.y + tipY) * 0.5 + slack;
+
+  // Outer shadow outline so rope pops vividly against bright clouds & dark peaks
+  ctx.strokeStyle = 'rgba(18, 28, 38, 0.85)';
+  ctx.lineWidth = 5.6 - rope.tension * 1.1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(hand.x, hand.y);
+  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+  ctx.stroke();
+
+  // Woven hemp cord shifting toward warm ember under peak tension
+  const r = Math.round(234 + rope.tension * 21);
+  const g = Math.round(215 - rope.tension * 95);
+  const b = Math.round(176 - rope.tension * 115);
+  ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
+  ctx.lineWidth = 2.8 - rope.tension * 0.4;
+  ctx.beginPath();
+  ctx.moveTo(hand.x, hand.y);
+  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+  ctx.stroke();
+
+  // Metallic grappling claw locked at anchor
+  const ang = Math.atan2(tipY - hand.y, tipX - hand.x);
+  ctx.translate(tipX, tipY);
+  ctx.rotate(ang);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(5, 0);
+  ctx.lineTo(-9, -7);
+  ctx.lineTo(-5, 0);
+  ctx.lineTo(-9, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawRagdoll(ctx: CanvasRenderingContext2D, r: Ragdoll): void {
+  const n = r.nodes;
+
+  // Flowing physics scarf drawn behind torso & head
+  if (r.scarf.length > 1) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#7E2013';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(r.scarf[0].x, r.scarf[0].y);
+    for (let i = 1; i < r.scarf.length; i++) {
+      ctx.lineTo(r.scarf[i].x, r.scarf[i].y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#E04A32';
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(r.scarf[0].x, r.scarf[0].y);
+    for (let i = 1; i < r.scarf.length; i++) {
+      ctx.lineTo(r.scarf[i].x, r.scarf[i].y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Back arm & back leg (slightly darker for silhouette clarity)
+  drawLimb(ctx, n[NodeIdx.Chest].x, n[NodeIdx.Chest].y, n[NodeIdx.ElbowL].x, n[NodeIdx.ElbowL].y, 6.2, '#225E66');
+  drawLimb(ctx, n[NodeIdx.ElbowL].x, n[NodeIdx.ElbowL].y, n[NodeIdx.HandL].x, n[NodeIdx.HandL].y, 5.4, '#225E66');
+  drawLimb(ctx, n[NodeIdx.Pelvis].x, n[NodeIdx.Pelvis].y, n[NodeIdx.KneeL].x, n[NodeIdx.KneeL].y, 7.2, '#273440');
+  drawLimb(ctx, n[NodeIdx.KneeL].x, n[NodeIdx.KneeL].y, n[NodeIdx.FootL].x, n[NodeIdx.FootL].y, 6.4, '#273440');
+
+  // Compact climber backpack
+  const chest = n[NodeIdx.Chest];
+  const pelvis = n[NodeIdx.Pelvis];
+  const torsoAngle = Math.atan2(pelvis.y - chest.y, pelvis.x - chest.x);
+  ctx.save();
+  ctx.translate(chest.x, chest.y);
+  ctx.rotate(torsoAngle - Math.PI / 2);
+  ctx.fillStyle = '#9E6234';
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, -r.facing * 12 - 4, -2, 10, 18, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Torso (climber jacket)
+  drawLimb(ctx, chest.x, chest.y, pelvis.x, pelvis.y, 14.5, '#2E7D87');
+
+  // Front leg
+  drawLimb(ctx, n[NodeIdx.Pelvis].x, n[NodeIdx.Pelvis].y, n[NodeIdx.KneeR].x, n[NodeIdx.KneeR].y, 7.6, '#364654');
+  drawLimb(ctx, n[NodeIdx.KneeR].x, n[NodeIdx.KneeR].y, n[NodeIdx.FootR].x, n[NodeIdx.FootR].y, 6.8, '#364654');
+
+  // Boots
+  for (const fi of [NodeIdx.FootL, NodeIdx.FootR]) {
+    ctx.fillStyle = '#6E472B';
+    ctx.strokeStyle = '#15202B';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(n[fi].x, n[fi].y, 5.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Front arm
+  drawLimb(ctx, n[NodeIdx.Chest].x, n[NodeIdx.Chest].y, n[NodeIdx.ElbowR].x, n[NodeIdx.ElbowR].y, 6.8, '#38939E');
+  drawLimb(ctx, n[NodeIdx.ElbowR].x, n[NodeIdx.ElbowR].y, n[NodeIdx.HandR].x, n[NodeIdx.HandR].y, 5.8, '#38939E');
+
+  // Leather gloves
+  for (const hi of [NodeIdx.HandL, NodeIdx.HandR]) {
+    ctx.fillStyle = '#F5DEB3';
+    ctx.strokeStyle = '#15202B';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(n[hi].x, n[hi].y, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Head & climber helmet
+  const head = n[NodeIdx.Head];
+  const headAngle = Math.atan2(head.y - chest.y, head.x - chest.x) + Math.PI / 2;
+  ctx.save();
+  ctx.translate(head.x, head.y);
+  ctx.rotate(headAngle * 0.65);
+
+  // Face
+  ctx.fillStyle = '#F6D3B3';
+  ctx.strokeStyle = '#15202B';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 11.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Warm cream alpine helmet dome
+  ctx.fillStyle = '#F4EFE6';
+  ctx.beginPath();
+  ctx.arc(0, -1, 11.8, Math.PI * 1.04, Math.PI * 1.98);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Vermilion helmet stripe
+  ctx.fillStyle = '#E04A32';
+  ctx.fillRect(-10.5, -4, 21, 3.6);
+
+  // Expressive eye facing velocity direction
+  const ex = r.facing * 4.5;
+  const ey = 2;
+  if (r.dead) {
+    ctx.strokeStyle = '#15202B';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(ex - 2.5, ey - 2.5);
+    ctx.lineTo(ex + 2.5, ey + 2.5);
+    ctx.moveTo(ex + 2.5, ey - 2.5);
+    ctx.lineTo(ex - 2.5, ey + 2.5);
+    ctx.stroke();
+  } else if (r.blinkTimer < 0) {
+    ctx.strokeStyle = '#15202B';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(ex - 2.5, ey);
+    ctx.lineTo(ex + 2.5, ey);
+    ctx.stroke();
+  } else {
+    const eyeR = r.lastSpeed > 650 ? 2.8 : 2.1;
+    ctx.fillStyle = '#15202B';
+    ctx.beginPath();
+    ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(ex - 0.6, ey - 0.8, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]): void {
+  for (const p of particles) {
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+
+    if (p.shape === 'ring') {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.6 * alpha;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size * (1.8 - alpha * 0.8), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (p.shape === 'confetti') {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size, -p.size * 0.45, p.size * 2, p.size * 0.9);
+    } else if (p.shape === 'spark') {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size * 1.4, -1.2, p.size * 2.8, 2.4);
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawTrail(ctx: CanvasRenderingContext2D, trail: TrailPoint[]): void {
+  if (trail.length < 2) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 1; i < trail.length; i++) {
+    const prev = trail[i - 1];
+    const curr = trail[i];
+    const alpha = Math.max(0, curr.life) * Math.min(0.45, Math.max(0, (curr.speed - 360) / 800));
+    if (alpha <= 0.01) continue;
+    ctx.strokeStyle = `rgba(255, 250, 238, ${alpha})`;
+    ctx.lineWidth = 4.5 * (curr.life);
+    ctx.beginPath();
+    ctx.moveTo(prev.x, prev.y);
+    ctx.lineTo(curr.x, curr.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function renderFrame(ctx: CanvasRenderingContext2D, d: RenderContextData): void {
+  const { width: w, height: h, camera, level, time } = d;
+
+  // 1. Background parallax sky & alpine ridges
+  drawBackground(ctx, d);
+
+  // 2. World-space camera transform
+  ctx.save();
+  ctx.translate(w * 0.5 + camera.shakeX, h * 0.5 + camera.shakeY);
+  ctx.scale(camera.zoom, camera.zoom);
+  ctx.translate(-camera.x, -camera.y);
+
+  // Wind zones behind terrain/actors
+  for (const wz of d.windZones) {
+    drawWindZone(ctx, wz, time);
+  }
+
+  // Platforms
+  for (const p of level.platforms) {
+    drawPlatform(ctx, p, time);
+  }
+
+  // Checkpoints
+  for (const cp of d.checkpoints) {
+    drawCheckpoint(ctx, cp, time);
+  }
+
+  // Finish flag
+  drawFinishFlag(ctx, level.finishX, level.finishY, time);
+
+  // Bumpers
+  for (const b of d.bumpers) {
+    drawBumper(ctx, b);
+  }
+
+  // Hazards
+  for (const hz of d.hazards) {
+    drawHazard(ctx, hz);
+  }
+
+  // Stars
+  for (const s of d.stars) {
+    drawStar(ctx, s, time);
+  }
+
+  // Motion trail behind scarf during fast swings
+  drawTrail(ctx, d.trail);
+
+  // Anchors (with active/target feedback)
+  for (const a of d.anchors) {
+    const isActive = d.rope.active && d.rope.anchorId === a.id;
+    const isTarget = !d.rope.active && d.targetAnchor?.id === a.id;
+    drawAnchor(ctx, a, isTarget, isActive, time, d.showAimHint);
+  }
+
+  // Rope & aiming guide
+  drawRope(ctx, d.rope, d.ragdoll, d.targetAnchor, d.showAimHint);
+
+  // Articulated climber ragdoll
+  drawRagdoll(ctx, d.ragdoll);
+
+  // Particles & confetti
+  drawParticles(ctx, d.particles);
+
+  ctx.restore();
+
+  // Subtle radial edge speed streaks when flying at blistering speed
+  if (d.ragdoll.lastSpeed > 780) {
+    const intensity = Math.min(1, (d.ragdoll.lastSpeed - 780) / 520);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 252, 242, ${intensity * 0.28})`;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2 + Math.sin(time * 9 + i) * 0.08;
+      const r1 = Math.max(w, h) * (0.38 + ((i * 19 + time * 120) % 10) * 0.012);
+      const r2 = r1 + 48 + intensity * 40;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + Math.cos(ang) * r1, h * 0.5 + Math.sin(ang) * r1);
+      ctx.lineTo(w * 0.5 + Math.cos(ang) * r2, h * 0.5 + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+import type { LevelDef, SkyPalette } from './types';
+
+const SKY_MORNING: SkyPalette = {
+  zenith: '#2E6799',
+  mid: '#6EA3CC',
+  horizon: '#DCEAF2',
+  sunColor: '#FFF5DA',
+  sunGlow: 'rgba(255, 232, 179, 0.45)',
+  sunX: 0.78,
+  sunY: 0.22,
+  cloudTint: '#F8FBFE',
+  cloudShadow: '#C7D9E8',
+  ridgeFar: '#8DAFC8',
+  ridgeMid: '#5F82A1',
+  ridgeNear: '#36526B',
+  mist: 'rgba(220, 234, 242, 0.55)',
+  ambientLight: '#FFF6E0',
+};
+
+const SKY_HIGHLAND: SkyPalette = {
+  zenith: '#29587D',
+  mid: '#5B92B3',
+  horizon: '#D2E6E2',
+  sunColor: '#FFF6DF',
+  sunGlow: 'rgba(245, 224, 175, 0.42)',
+  sunX: 0.24,
+  sunY: 0.2,
+  cloudTint: '#F5FAF8',
+  cloudShadow: '#BBD1CE',
+  ridgeFar: '#7E9EA8',
+  ridgeMid: '#4D707D',
+  ridgeNear: '#2D4854',
+  mist: 'rgba(210, 230, 226, 0.5)',
+  ambientLight: '#F3FAEE',
+};
+
+const SKY_AMBER: SkyPalette = {
+  zenith: '#384D75',
+  mid: '#7E7F9E',
+  horizon: '#F2CFA6',
+  sunColor: '#FFE8B8',
+  sunGlow: 'rgba(255, 198, 130, 0.5)',
+  sunX: 0.72,
+  sunY: 0.38,
+  cloudTint: '#FDF1E1',
+  cloudShadow: '#C9A89C',
+  ridgeFar: '#8D7D94',
+  ridgeMid: '#5E566E',
+  ridgeNear: '#37354A',
+  mist: 'rgba(242, 207, 166, 0.48)',
+  ambientLight: '#FFE7C2',
+};
+
+const SKY_SUNRISE: SkyPalette = {
+  zenith: '#2B4C7E',
+  mid: '#6D8DB5',
+  horizon: '#F5DEC4',
+  sunColor: '#FFF0C9',
+  sunGlow: 'rgba(255, 214, 150, 0.48)',
+  sunX: 0.82,
+  sunY: 0.32,
+  cloudTint: '#FFF6EB',
+  cloudShadow: '#CEBFBD',
+  ridgeFar: '#899AB5',
+  ridgeMid: '#596C87',
+  ridgeNear: '#324259',
+  mist: 'rgba(245, 222, 196, 0.46)',
+  ambientLight: '#FFECD1',
+};
+
+const SKY_DUSK: SkyPalette = {
+  zenith: '#1F3454',
+  mid: '#4D6487',
+  horizon: '#D8B4A0',
+  sunColor: '#FFE0B5',
+  sunGlow: 'rgba(240, 178, 128, 0.45)',
+  sunX: 0.64,
+  sunY: 0.44,
+  cloudTint: '#F2DDD1',
+  cloudShadow: '#8B899F',
+  ridgeFar: '#68738E',
+  ridgeMid: '#434C63',
+  ridgeNear: '#272E40',
+  mist: 'rgba(216, 180, 160, 0.38)',
+  ambientLight: '#FFD9B0',
+};
+
+const SKY_SUMMIT: SkyPalette = {
+  zenith: '#224F82',
+  mid: '#5B95C9',
+  horizon: '#E8F2F7',
+  sunColor: '#FFFFFF',
+  sunGlow: 'rgba(255, 248, 220, 0.52)',
+  sunX: 0.52,
+  sunY: 0.16,
+  cloudTint: '#FFFFFF',
+  cloudShadow: '#C2D6E6',
+  ridgeFar: '#89B0CE',
+  ridgeMid: '#567E9F',
+  ridgeNear: '#2D4C66',
+  mist: 'rgba(232, 242, 247, 0.58)',
+  ambientLight: '#FFFFFF',
+};
+
+export const LEVELS: LevelDef[] = [
+  {
+    id: 1,
+    name: 'Morning Ridge',
+    subtitle: 'First canyon crossing',
+    spawnX: 160,
+    spawnY: 380,
+    finishX: 2150,
+    finishY: 360,
+    killY: 980,
+    goldTime: 7.5,
+    silverTime: 11.5,
+    sky: SKY_MORNING,
+    platforms: [
+      { x: 40, y: 380, w: 230, h: 420, style: 'launch', hasPines: true },
+      { x: 1990, y: 360, w: 340, h: 460, style: 'finish', hasPines: true },
+    ],
+    anchors: [
+      { id: 'c1-a1', x: 380, y: 180, range: 390 },
+      { id: 'c1-a2', x: 760, y: 145, range: 390 },
+      { id: 'c1-a3', x: 1160, y: 175, range: 390 },
+      { id: 'c1-a4', x: 1550, y: 130, range: 390 },
+      { id: 'c1-a5', x: 1880, y: 165, range: 380 },
+    ],
+    stars: [
+      { id: 'c1-s1', x: 560, y: 340 },
+      { id: 'c1-s2', x: 1160, y: 365 },
+      { id: 'c1-s3', x: 1720, y: 280 },
+    ],
+  },
+  {
+    id: 2,
+    name: 'Timber Gorge',
+    subtitle: 'Stone pillars & spring pads',
+    spawnX: 160,
+    spawnY: 380,
+    finishX: 2560,
+    finishY: 260,
+    killY: 1020,
+    goldTime: 9.2,
+    silverTime: 14.0,
+    sky: SKY_HIGHLAND,
+    platforms: [
+      { x: 40, y: 380, w: 220, h: 460, style: 'launch', hasPines: true },
+      { x: 860, y: 390, w: 120, h: 480, style: 'stone', hasPines: false },
+      { x: 1520, y: 470, w: 200, h: 420, style: 'stone', hasPines: true },
+      { x: 2400, y: 260, w: 340, h: 560, style: 'finish', hasPines: true },
+    ],
+    anchors: [
+      { id: 'c2-a1', x: 390, y: 185, range: 390 },
+      { id: 'c2-a2', x: 760, y: 110, range: 400 },
+      { id: 'c2-a3', x: 1150, y: 145, range: 400 },
+      { id: 'c2-a4', x: 1560, y: 210, range: 400 },
+      { id: 'c2-a5', x: 1960, y: 90, range: 420 },
+      { id: 'c2-a6', x: 2290, y: 80, range: 400 },
+    ],
+    bumpers: [
+      { id: 'c2-b1', x: 1620, y: 446, r: 30, power: 880, dirX: 0.42, dirY: -0.9 },
+    ],
+    stars: [
+      { id: 'c2-s1', x: 920, y: 255 },
+      { id: 'c2-s2', x: 1660, y: 325 },
+      { id: 'c2-s3', x: 2140, y: 210 },
+    ],
+  },
+  {
+    id: 3,
+    name: 'Iron Rail',
+    subtitle: 'Gliding steel anchor tracks',
+    spawnX: 160,
+    spawnY: 360,
+    finishX: 2820,
+    finishY: 300,
+    killY: 1020,
+    goldTime: 10.5,
+    silverTime: 15.8,
+    sky: SKY_SUNRISE,
+    platforms: [
+      { x: 40, y: 360, w: 220, h: 480, style: 'launch', hasPines: true },
+      { x: 1320, y: 430, w: 220, h: 460, style: 'stone', hasPines: true },
+      { x: 2660, y: 300, w: 340, h: 520, style: 'finish', hasPines: true },
+    ],
+    anchors: [
+      { id: 'c3-a1', x: 400, y: 160, range: 390 },
+      {
+        id: 'c3-a2',
+        x: 820,
+        y: 160,
+        range: 410,
+        kind: 'moving',
+        moveDx: 110,
+        moveDy: 0,
+        moveSpeed: 1.5,
+        movePhase: 0,
+      },
+      { id: 'c3-a3', x: 1210, y: 140, range: 400 },
+      {
+        id: 'c3-a4',
+        x: 1680,
+        y: 155,
+        range: 420,
+        kind: 'moving',
+        moveDx: 0,
+        moveDy: 85,
+        moveSpeed: 1.85,
+        movePhase: 1.1,
+      },
+      {
+        id: 'c3-a5',
+        x: 2080,
+        y: 135,
+        range: 420,
+        kind: 'moving',
+        moveDx: 105,
+        moveDy: -35,
+        moveSpeed: 1.65,
+        movePhase: 2.2,
+      },
+      { id: 'c3-a6', x: 2510, y: 110, range: 410 },
+    ],
+    checkpoints: [{ id: 'c3-cp1', x: 1430, y: 430 }],
+    stars: [
+      { id: 'c3-s1', x: 820, y: 330 },
+      { id: 'c3-s2', x: 1870, y: 270 },
+      { id: 'c3-s3', x: 2350, y: 215 },
+    ],
+  },
+  {
+    id: 4,
+    name: 'Amber Wind',
+    subtitle: 'Updrafts & quick-release bolts',
+    spawnX: 160,
+    spawnY: 400,
+    finishX: 2940,
+    finishY: 220,
+    killY: 1080,
+    goldTime: 11.2,
+    silverTime: 16.5,
+    sky: SKY_AMBER,
+    platforms: [
+      { x: 40, y: 400, w: 220, h: 460, style: 'launch', hasPines: true },
+      { x: 1440, y: 420, w: 210, h: 480, style: 'stone', hasPines: true },
+      { x: 2780, y: 220, w: 340, h: 600, style: 'finish', hasPines: true },
+    ],
+    anchors: [
+      { id: 'c4-a1', x: 390, y: 195, range: 390 },
+      { id: 'c4-a2', x: 770, y: 155, range: 400, kind: 'timed', breakTime: 1.85 },
+      { id: 'c4-a3', x: 1180, y: 130, range: 410 },
+      { id: 'c4-a4', x: 1690, y: 165, range: 410, kind: 'timed', breakTime: 1.7 },
+      { id: 'c4-a5', x: 2120, y: 45, range: 420 },
+      { id: 'c4-a6', x: 2490, y: 30, range: 420, kind: 'timed', breakTime: 1.85 },
+      { id: 'c4-a7', x: 2730, y: 40, range: 390 },
+    ],
+    windZones: [
+      { x: 880, y: 40, w: 220, h: 620, forceX: 280, forceY: -780 },
+      { x: 1840, y: -40, w: 240, h: 660, forceX: 260, forceY: -980 },
+    ],
+    checkpoints: [{ id: 'c4-cp1', x: 1545, y: 420 }],
+    stars: [
+      { id: 'c4-s1', x: 990, y: 255 },
+      { id: 'c4-s2', x: 1955, y: 135 },
+      { id: 'c4-s3', x: 2610, y: 150 },
+    ],
+  },
+  {
+    id: 5,
+    name: 'Sawtooth Spire',
+    subtitle: 'Spinning iron blades & high swings',
+    spawnX: 160,
+    spawnY: 380,
+    finishX: 3180,
+    finishY: 280,
+    killY: 1080,
+    goldTime: 12.2,
+    silverTime: 18.0,
+    sky: SKY_DUSK,
+    platforms: [
+      { x: 40, y: 380, w: 220, h: 480, style: 'launch', hasPines: true },
+      { x: 1540, y: 410, w: 220, h: 520, style: 'stone', hasPines: true },
+      { x: 3020, y: 280, w: 340, h: 560, style: 'finish', hasPines: true },
+    ],
+    anchors: [
+      { id: 'c5-a1', x: 390, y: 170, range: 390 },
+      { id: 'c5-a2', x: 780, y: 135, range: 400 },
+      { id: 'c5-a3', x: 1180, y: 125, range: 410 },
+      {
+        id: 'c5-a4',
+        x: 1840,
+        y: 175,
+        range: 420,
+        kind: 'moving',
+        moveDx: 85,
+        moveDy: 0,
+        moveSpeed: 1.75,
+        movePhase: 0.4,
+      },
+      { id: 'c5-a5', x: 2230, y: 120, range: 420, kind: 'timed', breakTime: 1.75 },
+      { id: 'c5-a6', x: 2630, y: 105, range: 420 },
+      { id: 'c5-a7', x: 2940, y: 105, range: 400 },
+    ],
+    hazards: [
+      { id: 'c5-h1', x: 600, y: 410, r: 44, spinSpeed: 2.8 },
+      { id: 'c5-h2', x: 1010, y: 270, r: 42, spinSpeed: -3.2, moveDx: 0, moveDy: 80, moveSpeed: 1.8, movePhase: 0 },
+      { id: 'c5-h3', x: 2050, y: 370, r: 46, spinSpeed: 3.1 },
+      { id: 'c5-h4', x: 2440, y: 250, r: 44, spinSpeed: -3.4, moveDx: 0, moveDy: 95, moveSpeed: 2.0, movePhase: 1.6 },
+    ],
+    bumpers: [
+      { id: 'c5-b1', x: 1380, y: 470, r: 30, power: 860, dirX: 0.48, dirY: -0.88 },
+    ],
+    checkpoints: [{ id: 'c5-cp1', x: 1650, y: 410 }],
+    stars: [
+      { id: 'c5-s1', x: 600, y: 250 },
+      { id: 'c5-s2', x: 1010, y: 430 },
+      { id: 'c5-s3', x: 2440, y: 425 },
+    ],
+  },
+  {
+    id: 6,
+    name: 'Cloud Summit',
+    subtitle: 'Grand alpine finale',
+    spawnX: 160,
+    spawnY: 420,
+    finishX: 3560,
+    finishY: 160,
+    killY: 1120,
+    goldTime: 13.8,
+    silverTime: 20.5,
+    sky: SKY_SUMMIT,
+    platforms: [
+      { x: 40, y: 420, w: 220, h: 480, style: 'launch', hasPines: true },
+      { x: 1080, y: 490, w: 170, h: 480, style: 'stone', hasPines: false },
+      { x: 1850, y: 390, w: 220, h: 560, style: 'stone', hasPines: true },
+      { x: 3400, y: 160, w: 360, h: 740, style: 'finish', hasPines: true },
+    ],
+    anchors: [
+      { id: 'c6-a1', x: 390, y: 210, range: 400 },
+      {
+        id: 'c6-a2',
+        x: 780,
+        y: 160,
+        range: 420,
+        kind: 'moving',
+        moveDx: 0,
+        moveDy: 75,
+        moveSpeed: 1.9,
+        movePhase: 0.5,
+      },
+      { id: 'c6-a3', x: 1320, y: 140, range: 430, kind: 'timed', breakTime: 1.65 },
+      { id: 'c6-a4', x: 1680, y: 115, range: 420 },
+      { id: 'c6-a5', x: 2190, y: 135, range: 420, kind: 'timed', breakTime: 1.65 },
+      {
+        id: 'c6-a6',
+        x: 2600,
+        y: 65,
+        range: 430,
+        kind: 'moving',
+        moveDx: 95,
+        moveDy: -30,
+        moveSpeed: 1.8,
+        movePhase: 1.4,
+      },
+      { id: 'c6-a7', x: 3040, y: 10, range: 430 },
+      { id: 'c6-a8', x: 3360, y: -15, range: 420 },
+    ],
+    bumpers: [
+      { id: 'c6-b1', x: 1165, y: 465, r: 30, power: 920, dirX: 0.45, dirY: -0.9 },
+      { id: 'c6-b2', x: 2820, y: 390, r: 32, power: 980, dirX: 0.45, dirY: -0.89 },
+    ],
+    windZones: [
+      { x: 2290, y: -80, w: 220, h: 680, forceX: 310, forceY: -940 },
+    ],
+    hazards: [
+      { id: 'c6-h1', x: 960, y: 265, r: 42, spinSpeed: 3.0 },
+      { id: 'c6-h2', x: 1520, y: 295, r: 44, spinSpeed: -3.2 },
+      { id: 'c6-h3', x: 3180, y: 235, r: 46, spinSpeed: 3.6, moveDx: 0, moveDy: 85, moveSpeed: 2.1, movePhase: 0.8 },
+    ],
+    checkpoints: [{ id: 'c6-cp1', x: 1960, y: 390 }],
+    stars: [
+      { id: 'c6-s1', x: 1165, y: 245 },
+      { id: 'c6-s2', x: 2400, y: 145 },
+      { id: 'c6-s3', x: 3180, y: 80 },
+    ],
+  },
+];
+
+import { SoundEngine } from './audio';
+import { LEVELS } from './levels';
+import {
+  SUBSTEP_DT,
+  applyImpulseToRagdoll,
+  createInitialRope,
+  createRagdoll,
+  getRagdollCenter,
+  selectBestAnchor,
+  stepPhysics,
+} from './physics';
+import { renderFrame, type CameraState } from './renderer';
+import { computeMedal, loadMuted, loadSaveData, saveLevelResult, saveMuted } from './storage';
+import {
+  NodeIdx,
+  type AnchorState,
+  type BumperState,
+  type CheckpointState,
+  type GamePhase,
+  type HazardState,
+  type HudSnapshot,
+  type InputState,
+  type LevelDef,
+  type Particle,
+  type Ragdoll,
+  type RopeState,
+  type SaveData,
+  type StarState,
+  type TrailPoint,
+} from './types';
+
+function instantiateAnchors(level: LevelDef): AnchorState[] {
+  return level.anchors.map((a) => ({
+    id: a.id,
+    baseX: a.x,
+    baseY: a.y,
+    x: a.x,
+    y: a.y,
+    vx: 0,
+    vy: 0,
+    range: a.range ?? 390,
+    kind: a.kind ?? 'standard',
+    moveDx: a.moveDx ?? 0,
+    moveDy: a.moveDy ?? 0,
+    moveSpeed: a.moveSpeed ?? 1.5,
+    movePhase: a.movePhase ?? 0,
+    breakTime: a.breakTime ?? 1.8,
+    attachedTimer: 0,
+    broken: false,
+    respawnTimer: 0,
+    pulse: 0,
+  }));
+}
+
+function instantiateBumpers(level: LevelDef): BumperState[] {
+  return (level.bumpers ?? []).map((b) => ({
+    ...b,
+    power: b.power ?? 880,
+    hitFlash: 0,
+  }));
+}
+
+function instantiateHazards(level: LevelDef): HazardState[] {
+  return (level.hazards ?? []).map((h) => ({
+    id: h.id,
+    baseX: h.x,
+    baseY: h.y,
+    x: h.x,
+    y: h.y,
+    r: h.r,
+    angle: 0,
+    spinSpeed: h.spinSpeed ?? 2.8,
+    moveDx: h.moveDx ?? 0,
+    moveDy: h.moveDy ?? 0,
+    moveSpeed: h.moveSpeed ?? 1.8,
+    movePhase: h.movePhase ?? 0,
+  }));
+}
+
+function instantiateCheckpoints(level: LevelDef): CheckpointState[] {
+  return (level.checkpoints ?? []).map((c) => ({
+    ...c,
+    activated: false,
+    waveAnim: 0,
+  }));
+}
+
+function instantiateStars(level: LevelDef): StarState[] {
+  return level.stars.map((s) => ({
+    ...s,
+    collected: false,
+    collectAnim: 0,
+  }));
+}
+
+export class SkyhookEngine {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private onHud: (snapshot: HudSnapshot) => void;
+  private sound: SoundEngine;
+
+  private rafId: number | null = null;
+  private lastFrameMs = 0;
+  private accumulator = 0;
+  private simTime = 0;
+  private hudEmitTimer = 0;
+
+  private width = 1280;
+  private height = 720;
+  private dpr = 1;
+
+  private phase: GamePhase = 'TITLE';
+  private levelIndex = 0;
+  private level: LevelDef = LEVELS[0];
+  private saveData: SaveData = {};
+
+  private ragdoll: Ragdoll;
+  private rope: RopeState;
+  private anchors: AnchorState[] = [];
+  private bumpers: BumperState[] = [];
+  private hazards: HazardState[] = [];
+  private checkpoints: CheckpointState[] = [];
+  private stars: StarState[] = [];
+  private targetAnchor: AnchorState | null = null;
+  private particles: Particle[] = [];
+  private trail: TrailPoint[] = [];
+
+  private activeSpawnX = 0;
+  private activeSpawnY = 0;
+  private checkpointReached = false;
+
+  private elapsedTime = 0;
+  private runStarted = false;
+  private isNewBest = false;
+  private failReason: 'fall' | 'hazard' | null = null;
+  private failRespawnTimer = 0;
+  private slowMoTimer = 0;
+  private shakeMag = 0;
+  private lastReleaseTime = -10;
+  private lastAnchorId: string | null = null;
+
+  private camera: CameraState = {
+    x: 420,
+    y: 260,
+    zoom: 1,
+    shakeX: 0,
+    shakeY: 0,
+  };
+
+  private input: InputState = {
+    grappleHeld: false,
+    grappleJustPressed: false,
+    grappleJustReleased: false,
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    pointerScreenX: 0,
+    pointerScreenY: 0,
+    pointerWorldX: 0,
+    pointerWorldY: 0,
+    pointerActive: false,
+    touchLeft: false,
+    touchRight: false,
+  };
+
+  private resizeObserver: ResizeObserver;
+  private boundKeyDown: (e: KeyboardEvent) => void;
+  private boundKeyUp: (e: KeyboardEvent) => void;
+  private boundPointerDown: (e: PointerEvent) => void;
+  private boundPointerMove: (e: PointerEvent) => void;
+  private boundPointerUp: () => void;
+  private boundBlur: () => void;
+
+  constructor(canvas: HTMLCanvasElement, onHud: (snapshot: HudSnapshot) => void) {
+    this.canvas = canvas;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Could not initialize 2D canvas context');
+    }
+    this.ctx = context;
+    this.onHud = onHud;
+    this.sound = new SoundEngine(loadMuted());
+    this.saveData = loadSaveData();
+
+    this.ragdoll = createRagdoll(LEVELS[0].spawnX, LEVELS[0].spawnY);
+    this.rope = createInitialRope();
+
+    this.loadLevel(0, 'TITLE');
+
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    this.resizeObserver.observe(this.canvas);
+    this.handleResize();
+
+    this.boundKeyDown = (e) => this.handleKeyDown(e);
+    this.boundKeyUp = (e) => this.handleKeyUp(e);
+    this.boundPointerDown = (e) => this.handlePointerDown(e);
+    this.boundPointerMove = (e) => this.handlePointerMove(e);
+    this.boundPointerUp = () => this.handlePointerUp();
+    this.boundBlur = () => this.clearInputHolds();
+
+    window.addEventListener('keydown', this.boundKeyDown);
+    window.addEventListener('keyup', this.boundKeyUp);
+    window.addEventListener('blur', this.boundBlur);
+    this.canvas.addEventListener('pointerdown', this.boundPointerDown);
+    window.addEventListener('pointermove', this.boundPointerMove);
+    window.addEventListener('pointerup', this.boundPointerUp);
+    window.addEventListener('pointercancel', this.boundPointerUp);
+  }
+
+  start(): void {
+    this.lastFrameMs = performance.now();
+    const tick = (now: number) => {
+      const rawDt = (now - this.lastFrameMs) / 1000;
+      this.lastFrameMs = now;
+      const clampedDt = Math.min(0.05, Math.max(0, rawDt));
+      this.update(clampedDt);
+      this.render();
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+    this.emitHud();
+  }
+
+  destroy(): void {
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.resizeObserver.disconnect();
+    window.removeEventListener('keydown', this.boundKeyDown);
+    window.removeEventListener('keyup', this.boundKeyUp);
+    window.removeEventListener('blur', this.boundBlur);
+    this.canvas.removeEventListener('pointerdown', this.boundPointerDown);
+    window.removeEventListener('pointermove', this.boundPointerMove);
+    window.removeEventListener('pointerup', this.boundPointerUp);
+    window.removeEventListener('pointercancel', this.boundPointerUp);
+  }
+
+  // Public UI actions
+  selectLevel(index: number, startImmediately = false): void {
+    const safeIdx = Math.max(0, Math.min(LEVELS.length - 1, index));
+    this.sound.unlock();
+    this.loadLevel(safeIdx, startImmediately ? 'PLAYING' : this.phase);
+    this.emitHud();
+  }
+
+  startGame(index?: number): void {
+    this.sound.unlock();
+    this.loadLevel(index ?? this.levelIndex, 'PLAYING');
+    this.emitHud();
+  }
+
+  restartLevel(keepCheckpoint = false): void {
+    this.sound.unlock();
+    if (!keepCheckpoint) {
+      this.loadLevel(this.levelIndex, 'PLAYING');
+    } else {
+      this.respawnAtCheckpoint();
+    }
+    this.emitHud();
+  }
+
+  nextLevel(): void {
+    this.sound.unlock();
+    const nextIdx = (this.levelIndex + 1) % LEVELS.length;
+    this.loadLevel(nextIdx, 'PLAYING');
+    this.emitHud();
+  }
+
+  togglePause(): void {
+    if (this.phase === 'PLAYING') {
+      this.phase = 'PAUSED';
+      this.clearInputHolds();
+    } else if (this.phase === 'PAUSED') {
+      this.phase = 'PLAYING';
+      this.lastFrameMs = performance.now();
+    }
+    this.emitHud();
+  }
+
+  returnToTitle(): void {
+    this.clearInputHolds();
+    this.loadLevel(this.levelIndex, 'TITLE');
+    this.emitHud();
+  }
+
+  toggleMute(): void {
+    const next = !this.sound.isMuted();
+    this.sound.setMuted(next);
+    saveMuted(next);
+    this.emitHud();
+  }
+
+  setTouchMove(dir: 'left' | 'right', active: boolean): void {
+    if (dir === 'left') this.input.touchLeft = active;
+    else this.input.touchRight = active;
+  }
+
+  private handleResize(): void {
+    const rect = this.canvas.getBoundingClientRect();
+    this.width = Math.max(320, rect.width || window.innerWidth);
+    this.height = Math.max(320, rect.height || window.innerHeight);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  private loadLevel(index: number, phase: GamePhase): void {
+    this.levelIndex = index;
+    this.level = LEVELS[index];
+    this.phase = phase;
+
+    this.anchors = instantiateAnchors(this.level);
+    this.bumpers = instantiateBumpers(this.level);
+    this.hazards = instantiateHazards(this.level);
+    this.checkpoints = instantiateCheckpoints(this.level);
+    this.stars = instantiateStars(this.level);
+    this.particles = [];
+    this.trail = [];
+
+    this.activeSpawnX = this.level.spawnX;
+    this.activeSpawnY = this.level.spawnY;
+    this.checkpointReached = false;
+
+    this.elapsedTime = 0;
+    this.runStarted = false;
+    this.isNewBest = false;
+    this.failReason = null;
+    this.failRespawnTimer = 0;
+    this.slowMoTimer = 0;
+    this.shakeMag = 0;
+    this.accumulator = 0;
+    this.lastAnchorId = null;
+
+    this.clearInputHolds();
+
+    if (phase === 'TITLE') {
+      // Live animated showcase: climber gently swinging on the first brass anchor!
+      const heroAnchor = this.anchors[0];
+      this.ragdoll = createRagdoll(heroAnchor.x - 115, heroAnchor.y + 185);
+      this.rope = createInitialRope();
+      this.rope.active = true;
+      this.rope.anchorId = heroAnchor.id;
+      this.rope.anchorX = heroAnchor.x;
+      this.rope.anchorY = heroAnchor.y;
+      this.rope.length = 175;
+      this.rope.shootProgress = 1;
+      applyImpulseToRagdoll(this.ragdoll, 260, -40);
+
+      this.camera.x = heroAnchor.x + 120;
+      this.camera.y = heroAnchor.y + 145;
+      this.camera.zoom = this.computeBaseZoom() * 1.04;
+    } else {
+      this.ragdoll = createRagdoll(this.activeSpawnX, this.activeSpawnY);
+      this.rope = createInitialRope();
+      this.camera.x = this.activeSpawnX + 210;
+      this.camera.y = this.activeSpawnY - 95;
+      this.camera.zoom = this.computeBaseZoom();
+    }
+  }
+
+  private respawnAtCheckpoint(): void {
+    this.phase = 'PLAYING';
+    this.failReason = null;
+    this.failRespawnTimer = 0;
+    this.slowMoTimer = 0;
+    this.shakeMag = 0;
+    this.trail = [];
+    this.lastAnchorId = null;
+    this.clearInputHolds();
+
+    // Reset broken timed anchors so checkpoint retries are always fair
+    for (const a of this.anchors) {
+      a.broken = false;
+      a.attachedTimer = 0;
+      a.respawnTimer = 0;
+    }
+
+    this.ragdoll = createRagdoll(this.activeSpawnX, this.activeSpawnY);
+    this.rope = createInitialRope();
+    this.spawnRing(this.activeSpawnX, this.activeSpawnY - 40, '#FFFFFF', 26);
+    this.camera.x = this.activeSpawnX + 180;
+    this.camera.y = this.activeSpawnY - 90;
+  }
+
+  private computeBaseZoom(): number {
+    // Keep roughly the same comfortable vertical & forward view across desktop and mobile
+    const scale = Math.min(this.width / 1200, this.height / 720);
+    return Math.max(0.62, Math.min(1.12, scale * 0.96));
+  }
+
+  private clearInputHolds(): void {
+    this.input.grappleHeld = false;
+    this.input.grappleJustPressed = false;
+    this.input.grappleJustReleased = false;
+    this.input.left = false;
+    this.input.right = false;
+    this.input.up = false;
+    this.input.down = false;
+    this.input.touchLeft = false;
+    this.input.touchRight = false;
+  }
+
+  private updatePointerWorld(): void {
+    this.input.pointerWorldX =
+      (this.input.pointerScreenX - this.width * 0.5) / this.camera.zoom + this.camera.x;
+    this.input.pointerWorldY =
+      (this.input.pointerScreenY - this.height * 0.5) / this.camera.zoom + this.camera.y;
+  }
+
+  private handleKeyDown(e: KeyboardEvent): void {
+    if (e.repeat) return;
+    const code = e.code;
+
+    if (code === 'Space') {
+      e.preventDefault();
+      this.sound.unlock();
+      if (this.phase === 'TITLE') {
+        this.startGame();
+        return;
+      }
+      if (this.phase === 'LEVEL_COMPLETE') {
+        this.nextLevel();
+        return;
+      }
+      if (this.phase === 'FAILED') {
+        this.respawnAtCheckpoint();
+        return;
+      }
+      if (this.phase === 'PLAYING') {
+        this.input.pointerActive = false;
+        this.input.grappleHeld = true;
+        this.input.grappleJustPressed = true;
+      }
+    } else if (code === 'ArrowLeft' || code === 'KeyA') {
+      this.input.left = true;
+    } else if (code === 'ArrowRight' || code === 'KeyD') {
+      this.input.right = true;
+    } else if (code === 'ArrowUp' || code === 'KeyW') {
+      this.input.up = true;
+    } else if (code === 'ArrowDown' || code === 'KeyS') {
+      this.input.down = true;
+    } else if (code === 'KeyR') {
+      if (this.phase === 'PLAYING' || this.phase === 'FAILED' || this.phase === 'LEVEL_COMPLETE') {
+        this.restartLevel(false);
+      }
+    } else if (code === 'KeyP' || code === 'Escape') {
+      if (this.phase === 'PLAYING' || this.phase === 'PAUSED') {
+        this.togglePause();
+      }
+    } else if (code === 'KeyM') {
+      this.toggleMute();
+    }
+  }
+
+  private handleKeyUp(e: KeyboardEvent): void {
+    const code = e.code;
+    if (code === 'Space') {
+      this.input.grappleHeld = false;
+      this.input.grappleJustReleased = true;
+    } else if (code === 'ArrowLeft' || code === 'KeyA') {
+      this.input.left = false;
+    } else if (code === 'ArrowRight' || code === 'KeyD') {
+      this.input.right = false;
+    } else if (code === 'ArrowUp' || code === 'KeyW') {
+      this.input.up = false;
+    } else if (code === 'ArrowDown' || code === 'KeyS') {
+      this.input.down = false;
+    }
+  }
+
+  private handlePointerDown(e: PointerEvent): void {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    this.sound.unlock();
+    const rect = this.canvas.getBoundingClientRect();
+    this.input.pointerScreenX = e.clientX - rect.left;
+    this.input.pointerScreenY = e.clientY - rect.top;
+    this.input.pointerActive = e.pointerType === 'mouse';
+    this.updatePointerWorld();
+
+    if (this.phase === 'PLAYING') {
+      this.input.grappleHeld = true;
+      this.input.grappleJustPressed = true;
+    }
+  }
+
+  private handlePointerMove(e: PointerEvent): void {
+    const rect = this.canvas.getBoundingClientRect();
+    this.input.pointerScreenX = e.clientX - rect.left;
+    this.input.pointerScreenY = e.clientY - rect.top;
+    if (e.pointerType === 'mouse') {
+      this.input.pointerActive = true;
+    }
+    this.updatePointerWorld();
+  }
+
+  private handlePointerUp(): void {
+    if (this.input.grappleHeld) {
+      this.input.grappleHeld = false;
+      this.input.grappleJustReleased = true;
+    }
+  }
+
+  private tryAttachGrapple(): void {
+    if (this.rope.active || this.ragdoll.dead) return;
+    const candidate = this.targetAnchor;
+    if (!candidate || candidate.broken) return;
+
+    // Brief cooldown prevents instantly re-latching the exact same ring on release
+    if (
+      this.lastAnchorId === candidate.id &&
+      this.simTime - this.lastReleaseTime < 0.12
+    ) {
+      return;
+    }
+
+    const chest = this.ragdoll.nodes[NodeIdx.Chest];
+    const handL = this.ragdoll.nodes[NodeIdx.HandL];
+    const handR = this.ragdoll.nodes[NodeIdx.HandR];
+    const useRight =
+      Math.hypot(handR.x - candidate.x, handR.y - candidate.y) <=
+      Math.hypot(handL.x - candidate.x, handL.y - candidate.y);
+    const chosenHand = useRight ? handR : handL;
+
+    this.rope.active = true;
+    this.rope.anchorId = candidate.id;
+    this.rope.anchorX = candidate.x;
+    this.rope.anchorY = candidate.y;
+    this.rope.handIdx = useRight ? NodeIdx.HandR : NodeIdx.HandL;
+
+    const currentDist = Math.hypot(chosenHand.x - candidate.x, chosenHand.y - candidate.y);
+    this.rope.length = Math.max(this.rope.minLength, Math.min(candidate.range, currentDist * 0.94));
+    this.rope.maxLength = candidate.range;
+    this.rope.shootProgress = 0.25;
+    this.rope.tension = 0.15;
+
+    candidate.pulse = 1;
+    this.lastAnchorId = candidate.id;
+    this.runStarted = true;
+
+    // Small forward launch nudge if taking off from standing still on the launch deck
+    if (this.ragdoll.grounded && Math.abs(chest.x - this.activeSpawnX) < 120) {
+      applyImpulseToRagdoll(this.ragdoll, 145, -240);
+    }
+
+    this.sound.playGrappleLatch();
+    this.spawnSparks(candidate.x, candidate.y, '#FFE599', 8);
+    this.spawnRing(candidate.x, candidate.y, '#FFE599', 18);
+  }
+
+  private releaseGrapple(): void {
+    if (!this.rope.active) return;
+    this.rope.active = false;
+    this.rope.anchorId = null;
+    this.rope.tension = 0;
+    this.lastReleaseTime = this.simTime;
+
+    // Gentle crisp release boost along current flight vector so chaining swings feels electric
+    const center = getRagdollCenter(this.ragdoll);
+    if (center.vx > 140 && center.vy < 180) {
+      applyImpulseToRagdoll(this.ragdoll, 85, -95);
+    }
+
+    this.sound.playRelease();
+  }
+
+  private spawnSparks(x: number, y: number, color: string, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 90 + Math.random() * 240;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 3 + Math.random() * 3,
+        life: 0.25 + Math.random() * 0.22,
+        maxLife: 0.45,
+        color,
+        gravity: 420,
+        shape: 'spark',
+        angle: ang,
+        spin: 0,
+      });
+    }
+  }
+
+  private spawnDust(x: number, y: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * (0.1 + Math.random() * 0.8);
+      const spd = 40 + Math.random() * 110;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 20,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 3.5 + Math.random() * 4.5,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6,
+        color: 'rgba(241, 236, 224, 0.85)',
+        gravity: 80,
+        shape: 'circle',
+        angle: 0,
+        spin: 0,
+      });
+    }
+  }
+
+  private spawnRing(x: number, y: number, color: string, size: number): void {
+    this.particles.push({
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      size,
+      life: 0.28,
+      maxLife: 0.28,
+      color,
+      gravity: 0,
+      shape: 'ring',
+      angle: 0,
+      spin: 0,
+    });
+  }
+
+  private spawnConfetti(x: number, y: number): void {
+    const colors = ['#E04A32', '#F2B84B', '#16A34A', '#FFFFFF', '#3B82F6'];
+    for (let i = 0; i < 42; i++) {
+      const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+      const spd = 180 + Math.random() * 380;
+      this.particles.push({
+        x,
+        y: y - 40,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 5 + Math.random() * 4,
+        life: 1.5 + Math.random() * 1.1,
+        maxLife: 2.5,
+        color: colors[i % colors.length],
+        gravity: 340,
+        shape: 'confetti',
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 14,
+      });
+    }
+  }
+
+  private update(rawDt: number): void {
+    if (this.phase === 'PAUSED') return;
+
+    // Celebratory finish slow-motion effect
+    let timeScale = 1;
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer -= rawDt;
+      timeScale = 0.34;
+    }
+
+    const dt = rawDt * timeScale;
+    this.simTime += dt;
+
+    // Update target anchor before handling press/hold
+    this.updatePointerWorld();
+    this.targetAnchor = selectBestAnchor(this.ragdoll, this.anchors, this.input);
+
+    // Handle grapple input (with hold-to-auto-catch buffering in PLAY mode!)
+    if (this.phase === 'PLAYING') {
+      if (this.input.grappleJustPressed) {
+        this.tryAttachGrapple();
+        this.input.grappleJustPressed = false;
+      } else if (this.input.grappleHeld && !this.rope.active && this.targetAnchor) {
+        // Seamless catch when holding while flying into the next ring's range
+        this.tryAttachGrapple();
+      }
+      if (this.input.grappleJustReleased) {
+        this.releaseGrapple();
+        this.input.grappleJustReleased = false;
+      }
+    } else if (this.phase === 'TITLE') {
+      // Gentle breeze push so title climber swings smoothly forever
+      if (Math.sin(this.simTime * 1.15) > 0.96) {
+        applyImpulseToRagdoll(this.ragdoll, 10, -4);
+      }
+    }
+
+    // Fixed-timestep physics accumulator
+    this.accumulator += dt;
+    let substeps = 0;
+    while (this.accumulator >= SUBSTEP_DT && substeps < 8) {
+      const dummyInput: InputState =
+        this.phase === 'PLAYING'
+          ? this.input
+          : {
+              ...this.input,
+              left: false,
+              right: false,
+              up: false,
+              down: false,
+              touchLeft: false,
+              touchRight: false,
+            };
+
+      stepPhysics(
+        this.ragdoll,
+        this.rope,
+        this.anchors,
+        this.level.platforms,
+        this.bumpers,
+        this.hazards,
+        this.level.windZones ?? [],
+        dummyInput,
+        this.simTime,
+        SUBSTEP_DT,
+        this.phase === 'TITLE' ? 0.65 : 1,
+        {
+          onBumperHit: (b) => {
+            this.sound.playBumper();
+            this.shakeMag = Math.max(this.shakeMag, 6.5);
+            this.spawnSparks(b.x, b.y - b.r * 0.5, '#86EFAC', 10);
+            this.spawnRing(b.x, b.y, '#4ADE80', b.r + 12);
+          },
+          onHazardHit: (h) => {
+            if (this.phase !== 'PLAYING') return;
+            this.sound.playFail();
+            this.shakeMag = 11;
+            this.spawnSparks(h.x, h.y, '#F87171', 16);
+            this.phase = 'FAILED';
+            this.failReason = 'hazard';
+            this.failRespawnTimer = 1.0;
+            this.emitHud();
+          },
+          onRopeSnapTight: (tension) => {
+            if (this.phase !== 'PLAYING') return;
+            this.sound.playRopeCreak(tension);
+            this.shakeMag = Math.max(this.shakeMag, 2.8 * tension);
+            this.spawnSparks(this.rope.anchorX, this.rope.anchorY, '#FDE68A', 4);
+          },
+          onAnchorBreak: (a) => {
+            this.sound.playAnchorBreak();
+            this.shakeMag = Math.max(this.shakeMag, 5);
+            this.spawnSparks(a.x, a.y, '#FCD34D', 12);
+          },
+          onPlatformLand: (x, y, impact) => {
+            if (this.phase !== 'PLAYING') return;
+            this.sound.playLand(impact);
+            this.spawnDust(x, y, Math.min(8, Math.floor(impact / 90)));
+          },
+        }
+      );
+
+      this.accumulator -= SUBSTEP_DT;
+      substeps++;
+    }
+
+    // Gameplay rules & timers
+    if (this.phase === 'PLAYING') {
+      if (this.runStarted) {
+        this.elapsedTime += dt;
+      } else if (
+        this.input.left ||
+        this.input.right ||
+        this.input.touchLeft ||
+        this.input.touchRight
+      ) {
+        this.runStarted = true;
+      }
+
+      const center = getRagdollCenter(this.ragdoll);
+
+      // Collect stars
+      for (let i = 0; i < this.stars.length; i++) {
+        const s = this.stars[i];
+        if (!s.collected && Math.hypot(center.x - s.x, center.y - s.y) < 48) {
+          s.collected = true;
+          s.collectAnim = 1;
+          const count = this.stars.filter((st) => st.collected).length;
+          this.sound.playStar(count - 1);
+          this.spawnSparks(s.x, s.y, '#FDE68A', 12);
+          this.spawnRing(s.x, s.y, '#F2B84B', 22);
+          this.emitHud();
+        }
+      }
+
+      // Checkpoints
+      for (const cp of this.checkpoints) {
+        if (!cp.activated && center.x >= cp.x - 24 && Math.abs(center.y - (cp.y - 45)) < 180) {
+          cp.activated = true;
+          this.activeSpawnX = cp.x;
+          this.activeSpawnY = cp.y;
+          this.checkpointReached = true;
+          this.sound.playCheckpoint();
+          this.spawnRing(cp.x, cp.y - 48, '#4ADE80', 26);
+          this.spawnSparks(cp.x, cp.y - 52, '#86EFAC', 10);
+          this.emitHud();
+        }
+      }
+
+      // Finish line detection (generous vertical beam over the finish flag & podium)
+      if (
+        center.x >= this.level.finishX - 24 &&
+        center.y <= this.level.finishY + 24 &&
+        center.y >= this.level.finishY - 340
+      ) {
+        this.phase = 'LEVEL_COMPLETE';
+        this.slowMoTimer = 0.72;
+        this.releaseGrapple();
+        const starsEarned = this.stars.filter((s) => s.collected).length;
+        const result = saveLevelResult(this.level.id, this.elapsedTime, starsEarned);
+        this.saveData = result.saveData;
+        this.isNewBest = result.isNewBest;
+        this.sound.playVictory();
+        this.spawnConfetti(this.level.finishX, this.level.finishY - 90);
+        this.emitHud();
+      }
+
+      // Fall out of canyon
+      if (center.y > this.level.killY) {
+        this.phase = 'FAILED';
+        this.failReason = 'fall';
+        this.failRespawnTimer = 0.55;
+        this.rope.active = false;
+        this.sound.playFail();
+        this.emitHud();
+      }
+    } else if (this.phase === 'FAILED') {
+      this.failRespawnTimer -= rawDt;
+      if (this.failRespawnTimer <= 0) {
+        this.respawnAtCheckpoint();
+        this.emitHud();
+      }
+    }
+
+    // Animate collected stars
+    for (const s of this.stars) {
+      if (s.collected && s.collectAnim > 0) {
+        s.collectAnim = Math.max(0, s.collectAnim - rawDt * 2.8);
+      }
+    }
+
+    // Update particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= rawDt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.vy += p.gravity * rawDt;
+      p.x += p.vx * rawDt;
+      p.y += p.vy * rawDt;
+      p.angle += p.spin * rawDt;
+    }
+
+    // Update flowing motion trail behind scarf tip
+    const tip = this.ragdoll.scarf[this.ragdoll.scarf.length - 1];
+    this.trail.push({
+      x: tip.x,
+      y: tip.y,
+      life: 1,
+      speed: this.ragdoll.lastSpeed,
+    });
+    if (this.trail.length > 26) {
+      this.trail.shift();
+    }
+    for (const t of this.trail) {
+      t.life = Math.max(0, t.life - rawDt * 2.8);
+    }
+
+    // Smooth dynamic look-ahead camera with speed zoom-out
+    const center = getRagdollCenter(this.ragdoll);
+    if (this.phase === 'TITLE') {
+      const anchor = this.anchors[0];
+      const targetX = anchor.x + 125 + Math.sin(this.simTime * 0.4) * 18;
+      const targetY = anchor.y + 145;
+      this.camera.x += (targetX - this.camera.x) * Math.min(1, rawDt * 3.5);
+      this.camera.y += (targetY - this.camera.y) * Math.min(1, rawDt * 3.5);
+      this.camera.zoom += (this.computeBaseZoom() * 1.04 - this.camera.zoom) * Math.min(1, rawDt * 4);
+    } else {
+      const lookAheadX = Math.max(85, Math.min(290, 110 + center.vx * 0.28));
+      const lookAheadY = Math.max(-90, Math.min(70, -45 + center.vy * 0.08));
+      const targetX = center.x + lookAheadX;
+      const targetY = Math.min(this.level.killY - 260, center.y + lookAheadY);
+      const speedRatio = Math.min(1, this.ragdoll.lastSpeed / 1050);
+      const targetZoom = this.computeBaseZoom() * (1 - speedRatio * 0.16);
+
+      const smooth = Math.min(1, rawDt * 6.2);
+      this.camera.x += (targetX - this.camera.x) * smooth;
+      this.camera.y += (targetY - this.camera.y) * smooth;
+      this.camera.zoom += (targetZoom - this.camera.zoom) * Math.min(1, rawDt * 3.2);
+    }
+
+    // Screen shake decay
+    if (this.shakeMag > 0.1) {
+      this.camera.shakeX = (Math.random() * 2 - 1) * this.shakeMag;
+      this.camera.shakeY = (Math.random() * 2 - 1) * this.shakeMag;
+      this.shakeMag *= Math.pow(0.015, rawDt);
+    } else {
+      this.camera.shakeX = 0;
+      this.camera.shakeY = 0;
+      this.shakeMag = 0;
+    }
+
+    // Emit HUD updates at ~15Hz during play
+    this.hudEmitTimer += rawDt;
+    if (this.hudEmitTimer >= 0.065) {
+      this.hudEmitTimer = 0;
+      this.emitHud();
+    }
+  }
+
+  private render(): void {
+    renderFrame(this.ctx, {
+      width: this.width,
+      height: this.height,
+      time: this.simTime,
+      level: this.level,
+      camera: this.camera,
+      ragdoll: this.ragdoll,
+      rope: this.rope,
+      anchors: this.anchors,
+      targetAnchor: this.targetAnchor,
+      bumpers: this.bumpers,
+      hazards: this.hazards,
+      windZones: this.level.windZones ?? [],
+      checkpoints: this.checkpoints,
+      stars: this.stars,
+      particles: this.particles,
+      trail: this.trail,
+      showAimHint: this.phase === 'PLAYING',
+    });
+  }
+
+  private emitHud(): void {
+    const center = getRagdollCenter(this.ragdoll);
+    const span = Math.max(1, this.level.finishX - this.level.spawnX);
+    const progress = Math.max(0, Math.min(1, (center.x - this.level.spawnX) / span));
+    const starsCollected = this.stars.filter((s) => s.collected).length;
+    const record = this.saveData[this.level.id];
+
+    this.onHud({
+      phase: this.phase,
+      levelIndex: this.levelIndex,
+      levelCount: LEVELS.length,
+      levelName: this.level.name,
+      levelSubtitle: this.level.subtitle,
+      elapsedTime: this.elapsedTime,
+      progress,
+      starsCollected,
+      totalStars: this.stars.length,
+      speedKmh: Math.round(this.ragdoll.lastSpeed * 0.085),
+      bestTime: record?.bestTime ?? null,
+      isNewBest: this.isNewBest,
+      medal:
+        this.phase === 'LEVEL_COMPLETE'
+          ? computeMedal(this.elapsedTime, this.level.goldTime, this.level.silverTime)
+          : 'none',
+      goldTime: this.level.goldTime,
+      silverTime: this.level.silverTime,
+      muted: this.sound.isMuted(),
+      saveData: this.saveData,
+      checkpointReached: this.checkpointReached,
+      failReason: this.failReason,
+      grappleActive: this.rope.active,
+      hasTarget: this.targetAnchor !== null,
+    });
+  }
+}
+
+export type GamePhase = 'TITLE' | 'PLAYING' | 'PAUSED' | 'LEVEL_COMPLETE' | 'FAILED';
+
+export type AnchorKind = 'standard' | 'moving' | 'timed';
+
+export interface AnchorDef {
+  id: string;
+  x: number;
+  y: number;
+  range?: number;
+  kind?: AnchorKind;
+  // Moving anchor rail offset from (x, y)
+  moveDx?: number;
+  moveDy?: number;
+  moveSpeed?: number; // cycles per second (approx rad/s multiplier)
+  movePhase?: number;
+  // Timed anchor hold duration in seconds before snapping
+  breakTime?: number;
+}
+
+export interface AnchorState {
+  id: string;
+  baseX: number;
+  baseY: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  range: number;
+  kind: AnchorKind;
+  moveDx: number;
+  moveDy: number;
+  moveSpeed: number;
+  movePhase: number;
+  breakTime: number;
+  attachedTimer: number;
+  broken: boolean;
+  respawnTimer: number;
+  pulse: number; // visual bounce when latched
+}
+
+export interface PlatformDef {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  style?: 'stone' | 'launch' | 'finish';
+  hasPines?: boolean;
+}
+
+export interface BumperDef {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  power?: number;
+  dirX?: number; // optional directional bias (normalized automatically)
+  dirY?: number;
+}
+
+export interface BumperState extends BumperDef {
+  power: number;
+  hitFlash: number; // 0..1 squash & ring animation
+}
+
+export interface HazardDef {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  spinSpeed?: number;
+  moveDx?: number;
+  moveDy?: number;
+  moveSpeed?: number;
+  movePhase?: number;
+}
+
+export interface HazardState {
+  id: string;
+  baseX: number;
+  baseY: number;
+  x: number;
+  y: number;
+  r: number;
+  angle: number;
+  spinSpeed: number;
+  moveDx: number;
+  moveDy: number;
+  moveSpeed: number;
+  movePhase: number;
+}
+
+export interface WindZoneDef {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  forceX: number;
+  forceY: number;
+}
+
+export interface CheckpointDef {
+  id: string;
+  x: number;
+  y: number;
+}
+
+export interface CheckpointState extends CheckpointDef {
+  activated: boolean;
+  waveAnim: number;
+}
+
+export interface StarDef {
+  id: string;
+  x: number;
+  y: number;
+}
+
+export interface StarState extends StarDef {
+  collected: boolean;
+  collectAnim: number;
+}
+
+export interface SkyPalette {
+  zenith: string;
+  mid: string;
+  horizon: string;
+  sunColor: string;
+  sunGlow: string;
+  sunX: number; // normalized 0..1 screen X
+  sunY: number; // normalized 0..1 screen Y
+  cloudTint: string;
+  cloudShadow: string;
+  ridgeFar: string;
+  ridgeMid: string;
+  ridgeNear: string;
+  mist: string;
+  ambientLight: string;
+}
+
+export interface LevelDef {
+  id: number;
+  name: string;
+  subtitle: string;
+  spawnX: number;
+  spawnY: number;
+  finishX: number;
+  finishY: number; // bottom Y of flagpole on top of finish platform
+  killY: number;
+  goldTime: number;
+  silverTime: number;
+  sky: SkyPalette;
+  platforms: PlatformDef[];
+  anchors: AnchorDef[];
+  bumpers?: BumperDef[];
+  hazards?: HazardDef[];
+  windZones?: WindZoneDef[];
+  checkpoints?: CheckpointDef[];
+  stars: StarDef[];
+}
+
+export interface VerletNode {
+  x: number;
+  y: number;
+  oldX: number;
+  oldY: number;
+  radius: number;
+  invMass: number;
+  pinned?: boolean;
+}
+
+export interface StickConstraint {
+  a: number;
+  b: number;
+  length: number;
+  stiffness: number;
+}
+
+export const enum NodeIdx {
+  Head = 0,
+  Chest = 1,
+  Pelvis = 2,
+  ElbowL = 3,
+  HandL = 4,
+  ElbowR = 5,
+  HandR = 6,
+  KneeL = 7,
+  FootL = 8,
+  KneeR = 9,
+  FootR = 10,
+}
+
+export interface Ragdoll {
+  nodes: VerletNode[];
+  sticks: StickConstraint[];
+  scarf: VerletNode[];
+  facing: number; // 1 right, -1 left
+  grounded: boolean;
+  dead: boolean;
+  stunTimer: number;
+  blinkTimer: number;
+  lastSpeed: number;
+}
+
+export interface RopeState {
+  active: boolean;
+  anchorId: string | null;
+  anchorX: number;
+  anchorY: number;
+  length: number;
+  minLength: number;
+  maxLength: number;
+  shootProgress: number; // 0..1 snappy visual zip-in
+  tension: number; // 0..1 visual stress meter
+  handIdx: NodeIdx.HandL | NodeIdx.HandR;
+  creakCooldown: number;
+}
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  gravity: number;
+  shape: 'circle' | 'spark' | 'confetti' | 'ring';
+  angle: number;
+  spin: number;
+}
+
+export interface TrailPoint {
+  x: number;
+  y: number;
+  life: number;
+  speed: number;
+}
+
+export interface LevelRecord {
+  completed: boolean;
+  bestTime: number | null;
+  bestStars: number;
+}
+
+export type SaveData = Record<number, LevelRecord>;
+
+export interface HudSnapshot {
+  phase: GamePhase;
+  levelIndex: number;
+  levelCount: number;
+  levelName: string;
+  levelSubtitle: string;
+  elapsedTime: number;
+  progress: number; // 0..1 from spawn to finish
+  starsCollected: number;
+  totalStars: number;
+  speedKmh: number;
+  bestTime: number | null;
+  isNewBest: boolean;
+  medal: 'gold' | 'silver' | 'bronze' | 'none';
+  goldTime: number;
+  silverTime: number;
+  muted: boolean;
+  saveData: SaveData;
+  checkpointReached: boolean;
+  failReason: 'fall' | 'hazard' | null;
+  grappleActive: boolean;
+  hasTarget: boolean;
+}
+
+export interface InputState {
+  grappleHeld: boolean;
+  grappleJustPressed: boolean;
+  grappleJustReleased: boolean;
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  pointerScreenX: number;
+  pointerScreenY: number;
+  pointerWorldX: number;
+  pointerWorldY: number;
+  pointerActive: boolean; // mouse moved recently for manual aim bias
+  touchLeft: boolean;
+  touchRight: boolean;
+}
+
+import {createRoot} from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(<App />);
+
+# GEMINI_API_KEY: Required for Gemini AI API calls.
+# AI Studio automatically injects this at runtime from user secrets.
+# Users configure this via the Secrets panel in the AI Studio UI.
+GEMINI_API_KEY="MY_GEMINI_API_KEY"
+
+# APP_URL: The URL where this applet is hosted.
+# AI Studio automatically injects this at runtime with the Cloud Run service URL.
+# Used for self-referential links, OAuth callbacks, and API endpoints.
+APP_URL="MY_APP_URL"
+
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
