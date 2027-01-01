@@ -1,7 +1,7 @@
 name: Build Skyhook Windows Setup
 on:
   push:
-    branches: [main]
+    branches: [main, skyhook-offline-installer]
   workflow_dispatch:
 permissions:
   contents: write
