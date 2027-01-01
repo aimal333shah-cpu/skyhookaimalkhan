@@ -7,17 +7,33 @@
   "main": "main.cjs",
   "devDependencies": {
     "electron": "^38.2.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "sharp": "^0.34.5",
+    "png-to-ico": "^3.0.1"
   },
   "build": {
     "appId": "com.aimalkhan.skyhook",
     "productName": "Skyhook",
-    "directories": { "output": "release" },
-    "files": ["main.cjs", "dist/**/*", "icon.ico", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "dist/**/*",
+      "icon.ico",
+      "package.json"
+    ],
     "icon": "icon.ico",
     "win": {
       "icon": "icon.ico",
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "Skyhook-Setup-${version}.${ext}"
     },
     "nsis": {
