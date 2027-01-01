@@ -28,7 +28,6 @@ jobs:
           Copy-Item engine.ts src/game/engine.ts -Force
           Copy-Item types.ts src/game/types.ts -Force
           [IO.File]::WriteAllBytes("installer/icon.ico", [Convert]::FromBase64String((Get-Content "installer/icon.ico.b64" -Raw)))
-          Copy-Item offline-fonts.mjs installer/offline-fonts.mjs -Force
       - name: Install and build the game
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
