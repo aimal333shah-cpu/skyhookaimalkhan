@@ -1,20 +1,11 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Skyhook — Rope & Ragdoll Swing
 
-# Run and deploy your AI Studio app
+This repository contains the Skyhook game and its Windows offline installer workflow.
 
-This contains everything you need to run your app locally.
+## Download the Windows setup
+After a successful build, open the repository's **Releases** page and download the latest `Skyhook-Setup-1.0.0.exe`.
 
-View your app in AI Studio: https://ai.studio/apps/a1174740-1088-400d-abea-880edd73759a
+## Build the installer
+The GitHub Actions workflow builds the game, saves its Google Fonts locally, packages the game with Electron, and publishes the Windows setup file as a GitHub Release.
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+The Windows app, desktop shortcut, installer, and uninstaller use the supplied KHAN lion logo as their icon.
