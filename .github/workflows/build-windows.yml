@@ -1,0 +1,53 @@
+name: Build Skyhook Windows Setup
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare project folders from the uploaded kit
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src/game, installer | Out-Null
+          Copy-Item App.tsx src/App.tsx -Force
+          Copy-Item index.css src/index.css -Force
+          Copy-Item main.tsx src/main.tsx -Force
+          Copy-Item physics.ts src/game/physics.ts -Force
+          Copy-Item storage.ts src/game/storage.ts -Force
+          Copy-Item audio.ts src/game/audio.ts -Force
+          Copy-Item renderer.ts src/game/renderer.ts -Force
+          Copy-Item levels.ts src/game/levels.ts -Force
+          Copy-Item engine.ts src/game/engine.ts -Force
+          Copy-Item types.ts src/game/types.ts -Force
+          [IO.File]::WriteAllBytes("installer/icon.ico", [Convert]::FromBase64String((Get-Content "installer/icon.ico.b64" -Raw)))
+          Copy-Item offline-fonts.mjs installer/offline-fonts.mjs -Force
+      - name: Install and build the game
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm run build -- --base=./
+      - name: Save fonts for offline use
+        run: node installer/offline-fonts.mjs
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          Copy-Item dist installer/dist -Recurse -Force
+          Push-Location installer
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --publish never
+          Pop-Location
+      - name: Publish installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Skyhook Windows Setup v${{ github.run_number }}
+          files: installer/release/*.exe
+          fail_on_unmatched_files: true
+          make_latest: true
